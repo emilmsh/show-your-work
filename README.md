@@ -41,6 +41,44 @@ when it has; `/reload-plugins` applies it at once, or it takes effect in your
 next session. To update by hand instead: `/plugin`, **Installed**,
 **Update now**.
 
+### For a whole organisation
+
+An administrator can give everyone the plugin, kept up to date, with nothing
+for each person to do. The plugin still comes straight from this repository.
+
+On a Claude Team or Enterprise plan, someone with the Owner or Primary Owner
+role opens **Organization settings → Claude Code → Managed settings** on
+claude.ai and adds:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "show-your-work": {
+      "source": { "source": "github", "repo": "emilmsh/show-your-work" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": { "show-your-work@show-your-work": true }
+}
+```
+
+- **What it does.** Claude Code learns this repository as a marketplace and
+  turns the plugin on for everyone. `autoUpdate` makes it fetch a new version
+  at start. A person cannot turn the plugin off, but can set **Cite** to
+  **Off** in the Sources pane (see [When Claude cites](#when-claude-cites)).
+- **If the organisation already has managed settings,** add these keys to
+  them. A machine reads one source of managed settings by default, so keys
+  in a second source are ignored.
+- **Without the admin console,** the same JSON works as
+  `C:\Program Files\ClaudeCode\managed-settings.json`, or as a `Settings`
+  string value under `HKLM\SOFTWARE\Policies\ClaudeCode`, deployed with
+  Intune or Group Policy.
+- **Where it reaches.** Claude Code in the terminal and in the Code tab of
+  the desktop app. Not Cowork.
+- **Try it on one machine first.** A Mac gets the plugin too and is held to
+  what [Which systems](#which-systems) says; on any other system it installs
+  and offers nothing.
+
 
 ## Try it
 
