@@ -4,7 +4,7 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 import type { Kind, Source, View } from '../types'
 import { show } from './locate'
 import { KINDS, calledOf, nameOf, placeOf } from './source'
-import { MODES, arrange, arrangement, isMode, modeOf } from './state'
+import { MODES, arrange, arrangement, isMode, modeOf, offering, offersOf } from './state'
 import { known } from './tell'
 import type { Words } from './words'
 import { words } from './words'
@@ -118,6 +118,19 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
       }}
     />
   )
+  const offers = (
+    <Select
+      key="offers"
+      value={(await offersOf($)) ? 'on' : 'off'}
+      options={[
+        { value: 'on', label: the.offerChoices.on },
+        { value: 'off', label: the.offerChoices.off },
+      ]}
+      onSelect={value => {
+        void offering($, value === 'on').then(() => $.ui.invalidate('ui.render'))
+      }}
+    />
+  )
   // What the three choices mean, behind a button that folds it out: a press
   // works by mouse, touch and keyboard alike. (A card under the pointer was
   // tried in 0.5.0: the desktop painted it with no background, under the
@@ -151,6 +164,10 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
           <Text dimColor>{the.mode}</Text>
           {mode}
           {info}
+        </Box>
+        <Box flexDirection="row" columnGap={1} alignItems="center">
+          <Text dimColor>{the.offers}</Text>
+          {offers}
         </Box>
         {explanation}
         <Text dimColor>{the.none}</Text>
@@ -192,7 +209,7 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
   const wide = fitsOneRow(views, e.props.bodyColumns)
   // Narrow, every label in a column as wide as the longest, so the pills
   // line up under each other
-  const LABEL = Math.max(the.mode.length, ...views.map(view => view.label.length)) + 1
+  const LABEL = Math.max(the.mode.length, the.offers.length, ...views.map(view => view.label.length)) + 1
 
   return (
     <Box flexDirection="column">
@@ -203,6 +220,12 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
           </Box>
           {mode}
           {info}
+        </Box>
+        <Box key="offers-row" flexDirection="row" columnGap={1} alignItems="center">
+          <Box width={wide ? undefined : LABEL}>
+            <Text dimColor>{the.offers}</Text>
+          </Box>
+          {offers}
         </Box>
         {explanation}
         {/* Sort, show, group: each pill with its own label in front, and

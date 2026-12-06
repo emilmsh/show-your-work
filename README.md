@@ -122,8 +122,10 @@ each choice means:
 The choice is remembered, and applies fully from your next session.
 
 If a turn read a Word, PowerPoint, Excel or PDF file and Claude showed no
-sources, a line appears above the prompt with a **Show the sources** button.
-One press asks Claude to cite the claims in its last answer.
+sources, a suggestion appears above the prompt. **Ask Claude for the
+sources** asks it, as if you had typed it, to cite the claims in its last
+answer with links; **Not now** puts the suggestion away for that turn, and
+**Turn off** stops it. **Suggest** in the Sources pane turns it on again.
 
 Two habits that help: name the files you want the answer from, and ask "show
 me where it says that" when a claim matters to you.

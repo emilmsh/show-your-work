@@ -102,6 +102,20 @@ export async function modeOf($: EngineInterface): Promise<Mode> {
   }
 }
 
+/** Whether a turn that read documents and cited none is offered its sources
+ *  above the prompt: on until the reader turns it off, kept across sessions */
+export async function offersOf($: EngineInterface): Promise<boolean> {
+  try {
+    return (await $.store.get('offers')) !== false
+  } catch {
+    return true
+  }
+}
+
+export async function offering($: EngineInterface, on: boolean): Promise<void> {
+  await $.store.set('offers', on)
+}
+
 /** The system the plugin runs on. What it does to a program is the system's
  *  own (scripts/show.ps1 on Windows, scripts/show.js on macOS), and what it
  *  can show differs with it: `kindsOn` in source.ts. On any other system it

@@ -38,7 +38,7 @@ import type { Source } from '../types'
 import { locate, show } from './locate'
 import { PANE, openPane, pane } from './pane'
 import { TOOL, askedOf, inline, kindOf, kindsOn, nameOf, titled } from './source'
-import { modeOf, numbered, reading, renoted, systemOf, unshown } from './state'
+import { modeOf, numbered, offering, offersOf, reading, renoted, systemOf, unshown } from './state'
 import { ELSEWHERE, PDF_ONLY, answerOf, known, toolFor } from './tell'
 import { words } from './words'
 
@@ -106,28 +106,49 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const read_ = await unshown($)
 
-    if (e.props.hasSurvey || read_.length === 0 || (await modeOf($)) === 'off') {
+    if (e.props.hasSurvey || read_.length === 0 || (await modeOf($)) === 'off' || !(await offersOf($))) {
       return next(e)
     }
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const the = words()
-    const names = read_.length > 3 ? `${read_.slice(0, 3).join(', ')} …` : read_.join(', ')
+    // A long name by its head and tail: the line says WHICH documents, it
+    // need not spell them out
+    const short = (name: string) => (name.length > 40 ? `${name.slice(0, 24)}…${name.slice(-12)}` : name)
+    const names = read_.length > 3 ? `${read_.slice(0, 3).map(short).join(', ')} …` : read_.map(short).join(', ')
 
     return (
-      <Box flexDirection="row" columnGap={1}>
-        <Text dimColor>{the.uncited(names)}</Text>
-        <Button
-          key="cite"
-          label={the.cite}
-          onPress={async () => {
-            await reading($)
-            await $.prompt.submit({
-              text: 'Show me where each claim in your last answer is said: cite them with show_source, and tell me if any is not in the source.',
-              asUser: true,
-            })
-          }}
-        />
+      <Box flexDirection="column" rowGap={1}>
+        <Box flexDirection="column">
+          <Text>{the.uncited(names)}</Text>
+          <Text dimColor>{the.uncitedHow}</Text>
+        </Box>
+        <Box flexDirection="row" columnGap={1}>
+          <Button
+            key="cite"
+            variant="primary"
+            label={the.cite}
+            onPress={async () => {
+              await reading($)
+              await $.prompt.submit({
+                text: 'Show me where each claim in your last answer is said: cite them with show_source, and tell me if any is not in the source.',
+                asUser: true,
+              })
+            }}
+          />
+          <Button key="not-now" label={the.notNow} onPress={() => void reading($)} />
+          <Button
+            key="turn-off"
+            dimColor
+            label={the.turnOff}
+            onPress={async () => {
+              await reading($)
+              await offering($, false)
+              $.ui.toast(the.offersOff)
+              $.ui.invalidate('ui.render')
+            }}
+          />
+        </Box>
       </Box>
     )
   })
