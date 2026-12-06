@@ -13,8 +13,11 @@ export type Words = {
   none: string
   noneFit: string
   count: (shown: number, all: number) => string
+  sort: string
   sorts: Record<View['sort'], string>
+  group: string
   groups: Record<View['group'], string>
+  filter: string
   all: string
   missing: string
   unchecked: string
@@ -44,9 +47,12 @@ export const EN: Words = {
   none: 'No sources yet.',
   noneFit: 'No sources fit the filter.',
   count: (shown, all) => (shown === all ? `${all} sources` : `${shown} of ${all} sources`),
-  sorts: { cited: 'As cited', file: 'Sorted by file', kind: 'Sorted by kind' },
-  groups: { none: 'One list', file: 'Grouped by file', kind: 'Grouped by kind' },
-  all: 'All sources',
+  sort: 'Sort',
+  sorts: { cited: 'As cited', file: 'By file', kind: 'By kind' },
+  group: 'Group',
+  groups: { none: 'One list', file: 'By file', kind: 'By kind' },
+  filter: 'Show',
+  all: 'All',
   missing: 'Not found',
   unchecked: 'not checked',
   kinds: {
@@ -88,9 +94,12 @@ const NB: Words = {
   none: 'Ingen kilder ennå.',
   noneFit: 'Ingen kilder passer filteret.',
   count: (shown, all) => (shown === all ? `${all} kilder` : `${shown} av ${all} kilder`),
-  sorts: { cited: 'Som sitert', file: 'Sortert etter fil', kind: 'Sortert etter type' },
-  groups: { none: 'Én liste', file: 'Gruppert etter fil', kind: 'Gruppert etter type' },
-  all: 'Alle kilder',
+  sort: 'Sorter',
+  sorts: { cited: 'Som sitert', file: 'Etter fil', kind: 'Etter type' },
+  group: 'Grupper',
+  groups: { none: 'Én liste', file: 'Etter fil', kind: 'Etter type' },
+  filter: 'Vis',
+  all: 'Alle',
   missing: 'Ikke funnet',
   unchecked: 'ikke kontrollert',
   kinds: {

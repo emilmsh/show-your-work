@@ -40,8 +40,9 @@ const registered: string[] = []
 /** What the session's own record holds of earlier calls; a test sets it */
 let transcript: { role: 'assistant'; text: string; toolUses: { tool_use_id: string; tool: string; input: Record<string, unknown>; text: string }[] }[] = []
 
-/** The panes the plugin has opened */
+/** The panes the plugin has opened, and how */
 const opened: string[] = []
+const openedWith: { columns?: number }[] = []
 
 /** The commands the plugin has registered */
 const commands: string[] = []
@@ -81,6 +82,7 @@ function machine(
   })
   on('ui.open', (_, e) => {
     opened.push(e.id)
+    openedWith.push(e as unknown as { columns?: number })
 
     return { value: { isPlaced: true } }
   })
@@ -301,7 +303,7 @@ test('the pane lists every source, and sorts and filters them', async ($, on) =>
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const labels = async (): Promise<string[]> =>
-    (await ui.findAll({ type: 'Button' })).map(button => String(button.props.label))
+    (await ui.findAll({ type: 'Button' })).filter(button => button.key !== 'mode-info').map(button => String(button.props.label))
 
   // In the order cited, the missing one marked
   expect(await labels()).toEqual([expect.stringMatching(/^(p|s)\. 2$/), '✗ Results · B2', expect.stringMatching(/^(p|s)\. 2$/)])
@@ -314,7 +316,7 @@ test('the pane lists every source, and sorts and filters them', async ($, on) =>
   await ui.select({ key: 'filter', value: 'word' })
   await ui.select({ key: 'sort', value: 'file' })
   // appendix.docx before report.docx
-  expect((await ui.findAll({ type: 'Button' })).map(button => button.key)).toEqual(['source-3', 'source-1'])
+  expect((await ui.findAll({ type: 'Button' })).filter(button => button.key !== 'mode-info').map(button => button.key)).toEqual(['source-3', 'source-1'])
 
   // Grouped: a heading per file with its count, files by name, and a row
   // under its file's heading no longer repeats the file's name
@@ -325,7 +327,7 @@ test('the pane lists every source, and sorts and filters them', async ($, on) =>
     'model.xlsx (1)',
     'report.docx (1)',
   ])
-  expect((await ui.findAll({ type: 'Button' })).map(button => button.key)).toEqual(['source-3', 'source-2', 'source-1'])
+  expect((await ui.findAll({ type: 'Button' })).filter(button => button.key !== 'mode-info').map(button => button.key)).toEqual(['source-3', 'source-2', 'source-1'])
   expect(await ui.find({ type: 'Text', text: /^report\.docx$/ })).toBe(undefined)
 
   await ui.select({ key: 'group', value: 'kind' })
@@ -596,32 +598,36 @@ test('a source nobody noted is read from the transcript: the link is drawn all t
 
   // The pane lists them too
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect((await pane.findAll({ type: 'Button' })).map(button => button.key)).toEqual(['source-1', 'source-2'])
+  expect((await pane.findAll({ type: 'Button' })).filter(button => button.key !== 'mode-info').map(button => button.key)).toEqual(['source-1', 'source-2'])
   await pane.unmount()
   transcript = []
 })
 
-test('the pane: Cite explained under the pointer, and the pills side by side only when all fit', async ($, on) => {
+test('the pane: Cite explained at a press, labelled pills side by side only when all fit, and a width of its own', async ($, on) => {
   machine(on)
+  opened.length = 0
 
   await cite($, { source: REPORT, quote: 'in the report' })
   await cite($, { source: MODEL, cell: 'Results!B2', quote: 'in the model' })
+  // The pane asks for a narrow dock of its own
+  expect(openedWith.at(-1)?.columns).toBe(56)
 
   const wide = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 120 }, surface: 'desktop' })
-  // What the three choices do, in a card the pointer reveals
-  const tip = await wide.findAll({ type: 'Text', text: /^(By itself|Av seg selv): / })
+  const tip = () => wide.findAll({ type: 'Text', text: /^(By itself|Av seg selv): / })
 
-  expect(tip).toHaveLength(1)
-  // Bare pills: the values say what they do, no label in front
-  expect((await wide.find({ type: 'Select', key: 'sort' }))?.props.label).toBe(undefined)
-  const filters = (await wide.find({ type: 'Select', key: 'filter' }))?.props.options as { label: string }[]
-
-  expect(filters[0]?.label).toMatch(/^(All sources|Alle kilder) \(2\)$/)
+  // Folded until asked, then what the three choices do; a second press folds it
+  expect(await tip()).toHaveLength(0)
+  await wide.press({ key: 'mode-info' })
+  expect(await tip()).toHaveLength(1)
+  await wide.press({ key: 'mode-info' })
+  expect(await tip()).toHaveLength(0)
+  // Each pill has its label in front
+  expect((await wide.findAll({ type: 'Text', text: /^(Sort|Show|Group|Sorter|Vis|Grupper)$/ })).length).toBe(3)
   expect((await wide.find({ type: 'Box', key: 'view' }))?.props.flexDirection).toBe('row')
   await wide.unmount()
 
   // Too narrow for all three: one under the other, never two and one
-  const narrow = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 30 }, surface: 'desktop' })
+  const narrow = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 40 }, surface: 'desktop' })
 
   expect((await narrow.find({ type: 'Box', key: 'view' }))?.props.flexDirection).toBe('column')
   await narrow.unmount()

@@ -11,6 +11,18 @@ import { words } from './words'
 
 export const PANE = 'sources'
 
+/** How wide the pane asks to be when docked, in columns: room for a quote
+ *  line and the pills, no more. A width the person dragged wins. */
+const COLUMNS = 56
+
+/** Whether the person has folded out what the Cite choices mean */
+let explained = false
+
+/** Opens the pane, or shows it again: every way in goes through here */
+export async function openPane($: EngineInterface, focus = false) {
+  return $.ui.open({ id: PANE, title: words().pane, columns: COLUMNS, ...(focus ? { focus: true as const } : {}) })
+}
+
 const SORTS: readonly View['sort'][] = ['cited', 'file', 'kind']
 
 const GROUPS: readonly View['group'][] = ['none', 'file', 'kind']
@@ -68,15 +80,18 @@ function grouped(shown: readonly Source[], by: View['group'], the: Words): Group
   )
 }
 
-/** Whether the pills fit side by side at their widest: each choice's longest
- *  label, the pill's own chrome (padding and the arrow) and the gaps between.
- *  Measured on the widest so a pick never flips the layout. */
-function fitsOneRow(selects: readonly (readonly { label: string }[])[], columns: number): boolean {
+/** Whether the pills fit side by side at their widest: each one's label, its
+ *  longest choice, the pill's own chrome (padding and the arrow) and the gaps
+ *  between. Measured on the widest so a pick never flips the layout. */
+function fitsOneRow(views: readonly { label: string; options: readonly { label: string }[] }[], columns: number): boolean {
   const CHROME = 4
-  const GAP = 2
-  const width = selects.reduce((sum, options) => sum + Math.max(...options.map(one => one.label.length)) + CHROME, 0)
+  const GAP = 4
+  const width = views.reduce(
+    (sum, view) => sum + view.label.length + 1 + Math.max(...view.options.map(one => one.label.length)) + CHROME,
+    0,
+  )
 
-  return width + GAP * (selects.length - 1) <= columns
+  return width + GAP * (views.length - 1) <= columns
 }
 
 /** The pane itself */
@@ -88,53 +103,56 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
   const shown = arranged(list, how)
   const kinds = KINDS.filter(kind => list.some(one => one.kind === kind))
   const lost = list.filter(one => one.status === 'missing').length
-  const modes = (
-    // The Select and, under the pointer, what the three choices mean: a card
-    // laid OVER the rows below, so showing it moves nothing. The scope is the
-    // Select's own width, not the pane's.
-    <Box key="mode-scope" flexDirection="column" alignSelf="flex-start">
-      <Select
-        key="mode"
-        label={the.mode}
-        value={await modeOf($)}
-        options={MODES.map(value => ({ value, label: the.modes[value] }))}
-        onSelect={value => {
-          if (isMode(value)) {
-            void $.store.set('mode', value).then(() => {
-              $.ui.toast(the.nextSession)
-              $.ui.invalidate('ui.render')
-            })
-          }
-        }}
-      />
-      <Box
-        position="absolute"
-        top={2}
-        left={0}
-        display="none"
-        hover={{ display: 'flex' }}
-        flexDirection="column"
-        rowGap={1}
-        width={Math.max(24, Math.min(e.props.bodyColumns, 64))}
-        borderStyle="round"
-        borderDimColor
-        backgroundColor="inverseText"
-        paddingX={1}
-      >
-        {the.modeTip.map((line, i) => (
-          <Text key={`tip-${i}`} dimColor={i === the.modeTip.length - 1}>
-            {line}
-          </Text>
-        ))}
-      </Box>
+  const mode = (
+    <Select
+      key="mode"
+      value={await modeOf($)}
+      options={MODES.map(value => ({ value, label: the.modes[value] }))}
+      onSelect={value => {
+        if (isMode(value)) {
+          void $.store.set('mode', value).then(() => {
+            $.ui.toast(the.nextSession)
+            $.ui.invalidate('ui.render')
+          })
+        }
+      }}
+    />
+  )
+  // What the three choices mean, behind a button that folds it out: a press
+  // works by mouse, touch and keyboard alike. (A card under the pointer was
+  // tried in 0.5.0: the desktop painted it with no background, under the
+  // pills drawn after it.)
+  const info = (
+    <Button
+      key="mode-info"
+      plain
+      dimColor={!explained}
+      label="ⓘ"
+      onPress={() => {
+        explained = !explained
+        $.ui.invalidate('ui.render')
+      }}
+    />
+  )
+  const explanation = explained && (
+    <Box key="mode-explained" flexDirection="column" rowGap={1} borderStyle="round" borderDimColor paddingX={1}>
+      {the.modeTip.map((line, i) => (
+        <Text key={`tip-${i}`} dimColor={i === the.modeTip.length - 1}>
+          {line}
+        </Text>
+      ))}
     </Box>
   )
 
   if (list.length === 0) {
     return (
-      <Box flexDirection="column">
-        {modes}
-        <Text> </Text>
+      <Box flexDirection="column" rowGap={1}>
+        <Box flexDirection="row" columnGap={1} alignItems="center">
+          <Text dimColor>{the.mode}</Text>
+          {mode}
+          {info}
+        </Box>
+        {explanation}
         <Text dimColor>{the.none}</Text>
       </Box>
     )
@@ -148,52 +166,59 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
     })),
     ...(lost > 0 || how.filter === 'missing' ? [{ value: 'missing', label: `${the.missing} (${lost})` }] : []),
   ]
-  const sorts = SORTS.map(value => ({ value, label: the.sorts[value] }))
-  const groups = GROUPS.map(value => ({ value, label: the.groups[value] }))
+  const views = [
+    {
+      key: 'sort',
+      label: the.sort,
+      value: how.sort,
+      options: SORTS.map(value => ({ value, label: the.sorts[value] })),
+      pick: (value: string) => isSort(value) && void arrange($, { sort: value }),
+    },
+    {
+      key: 'filter',
+      label: the.filter,
+      value: how.filter,
+      options: filters,
+      pick: (value: string) => isFilter(value) && void arrange($, { filter: value }),
+    },
+    {
+      key: 'group',
+      label: the.group,
+      value: how.group,
+      options: GROUPS.map(value => ({ value, label: the.groups[value] })),
+      pick: (value: string) => isGroup(value) && void arrange($, { group: value }),
+    },
+  ]
+  const wide = fitsOneRow(views, e.props.bodyColumns)
+  // Narrow, every label in a column as wide as the longest, so the pills
+  // line up under each other
+  const LABEL = Math.max(the.mode.length, ...views.map(view => view.label.length)) + 1
 
   return (
     <Box flexDirection="column">
-      {modes}
-      {/* Three bare pills, each value saying what it does («Som sitert»,
-          «Alle kilder (17)», «Én liste»), as PDF Scholar's own list has them.
-          On one row when the widest choice of each fits, else one under the
-          other: the layout changes in one step, never pill by pill. */}
-      <Box
-        key="view"
-        flexDirection={fitsOneRow([sorts, filters, groups], e.props.bodyColumns) ? 'row' : 'column'}
-        columnGap={2}
-        alignItems="flex-start"
-      >
-        <Select
-          key="sort"
-          value={how.sort}
-          options={sorts}
-          onSelect={value => {
-            if (isSort(value)) {
-              void arrange($, { sort: value })
-            }
-          }}
-        />
-        <Select
-          key="filter"
-          value={how.filter}
-          options={filters}
-          onSelect={value => {
-            if (isFilter(value)) {
-              void arrange($, { filter: value })
-            }
-          }}
-        />
-        <Select
-          key="group"
-          value={how.group}
-          options={groups}
-          onSelect={value => {
-            if (isGroup(value)) {
-              void arrange($, { group: value })
-            }
-          }}
-        />
+      <Box flexDirection="column" rowGap={1}>
+        <Box key="mode-row" flexDirection="row" columnGap={1} alignItems="center">
+          <Box width={wide ? undefined : LABEL}>
+            <Text dimColor>{the.mode}</Text>
+          </Box>
+          {mode}
+          {info}
+        </Box>
+        {explanation}
+        {/* Sort, show, group: each pill with its own label in front, and
+            room between them. Side by side when the widest choice of each
+            fits; else one under the other, the labels in a column: the
+            layout changes in one step, never pill by pill. */}
+        <Box key="view" flexDirection={wide ? 'row' : 'column'} columnGap={4} rowGap={1} alignItems="flex-start">
+          {views.map(view => (
+            <Box key={`view-${view.key}`} flexDirection="row" columnGap={1} alignItems="center">
+              <Box width={wide ? undefined : LABEL}>
+                <Text dimColor>{view.label}</Text>
+              </Box>
+              <Select key={view.key} value={view.value} options={view.options} onSelect={value => view.pick(value)} />
+            </Box>
+          ))}
+        </Box>
       </Box>
       <Text dimColor>{the.count(shown.length, list.length)}</Text>
       <Text> </Text>

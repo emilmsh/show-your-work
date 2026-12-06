@@ -41,6 +41,11 @@ when it has; `/reload-plugins` applies it at once, or it takes effect in your
 next session. To update by hand instead: `/plugin`, **Installed**,
 **Update now**.
 
+If your organisation gave you the plugin (below), it is not listed under
+**Installed**: it updates when a session starts. To fetch a new version at
+once, run `claude plugin update show-your-work@show-your-work --scope managed`
+in a terminal, then `/reload-plugins`.
+
 ### For a whole organisation
 
 An administrator can give everyone the plugin, kept up to date, with nothing
@@ -106,8 +111,8 @@ says, it backs the claims that matter — figures, findings, dates, quotes —
 and leaves the rest. It does not cite code it is editing.
 
 You decide how eager it is. Open the Sources pane (`/sources`, or a
-right-click in the desktop app) and set **Cite**. Hold the pointer over it
-for what each choice means:
+right-click in the desktop app) and set **Cite**. The ⓘ beside it says what
+each choice means:
 
 - **By itself**: the default.
 - **When I ask**: only when you ask where something is said, or for sources.
