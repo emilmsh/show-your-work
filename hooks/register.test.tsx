@@ -552,6 +552,13 @@ test('a turn that read documents and cited none is offered its sources in one pr
   expect(asked.at(-1)).toMatch(/cite them with show_source/)
   expect(await offer()).toBe(undefined)
 
+  // «Not now» puts it away for this turn
+  await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
+  const later = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await later.press({ key: 'not-now' })
+  await later.unmount()
+  expect(await offer()).toBe(undefined)
+
   // And a turn that cites is offered nothing
   await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
   await cite($, { source: REPORT, quote: 'words' })
@@ -649,4 +656,43 @@ test('the desktop’s right-click menu has a row that opens the pane, whatever C
   expect(opened).toEqual(['sources'])
   await menu.unmount()
   mode = undefined
+})
+
+test('the suggestion above the prompt can be turned off, and on again in the pane', async ($, on) => {
+  const kept = new Map<string, unknown>()
+  machine(on)
+  on('store.get', (_, e) => ({ value: kept.get(e.key) as never }))
+  on('store.set', (_, e) => {
+    kept.set(e.key, e.value)
+
+    return { value: undefined }
+  })
+  on('tool.call', () => ({ result: 'ok' }))
+
+  const offered = async (): Promise<boolean> => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    const found = (await ui.find({ type: 'Button', key: 'cite' })) !== undefined
+
+    await ui.unmount()
+
+    return found
+  }
+
+  await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
+  expect(await offered()).toBe(true)
+
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await band.press({ key: 'turn-off' })
+  await band.unmount()
+  expect(kept.get('offers')).toBe(false)
+
+  // Off: a later turn that read a document is offered nothing
+  await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
+  expect(await offered()).toBe(false)
+
+  // The pane turns it back on
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await pane.select({ key: 'offers', value: 'on' })
+  await pane.unmount()
+  expect(await offered()).toBe(true)
 })

@@ -31,9 +31,15 @@ export type Words = {
   mode: string
   modes: Record<Mode, string>
   modeTip: readonly string[]
+  offers: string
+  offerChoices: { on: string; off: string }
   nextSession: string
   uncited: (names: string) => string
+  uncitedHow: string
   cite: string
+  notNow: string
+  turnOff: string
+  offersOff: string
 }
 
 export const EN: Words = {
@@ -76,11 +82,19 @@ export const EN: Words = {
     'By itself: Claude backs the claims that matter — figures, findings, dates, quotes — without being asked. Not every sentence, and not code it is editing.',
     'When I ask: only when you ask where something is said, or for sources.',
     'Off: Claude is offered no way to cite. Links already in the session keep working.',
-    'A change applies fully from your next session.',
+    'Suggest: when Claude has read a Word, PowerPoint, Excel or PDF file and cited none of it, a suggestion above the prompt asks it for the sources in one press.',
+    'A change to Cite applies fully from your next session.',
   ],
+  offers: 'Suggest',
+  offerChoices: { on: 'On', off: 'Off' },
   nextSession: 'Applies fully from your next session.',
-  uncited: names => `Claude read ${names} and showed no sources.`,
-  cite: 'Show the sources',
+  uncited: names => `Claude read ${names} but did not show where its claims are said.`,
+  uncitedHow:
+    'One press asks Claude to cite the claims in its last answer, with links that open each document at the words.',
+  cite: 'Ask Claude for the sources',
+  notNow: 'Not now',
+  turnOff: 'Turn off',
+  offersOff: 'Suggestions are off. Turn them back on in the Sources pane (/sources).',
 }
 
 const NB: Words = {
@@ -123,11 +137,18 @@ const NB: Words = {
     'Av seg selv: Claude viser kilden til det som teller – tall, funn, datoer, sitater – uten at du ber om det. Ikke hver setning, og ikke kode den redigerer.',
     'Når jeg ber om det: bare når du spør hvor noe står, eller ber om kilder.',
     'Av: Claude får ingen måte å sitere på. Lenker som alt står i samtalen, virker fortsatt.',
-    'Et bytte gjelder fullt ut fra neste sesjon.',
+    'Foreslå: når Claude har lest en Word-, PowerPoint-, Excel- eller PDF-fil uten å vise til noe i den, kommer et forslag over skrivefeltet som ber om kildene med ett trykk.',
+    'Et bytte av «Siter» gjelder fullt ut fra neste sesjon.',
   ],
+  offers: 'Foreslå',
+  offerChoices: { on: 'På', off: 'Av' },
   nextSession: 'Gjelder fullt ut fra neste sesjon.',
-  uncited: names => `Claude leste ${names} og viste ingen kilder.`,
-  cite: 'Vis kildene',
+  uncited: names => `Claude leste ${names}, men viste ikke hvor påstandene står.`,
+  uncitedHow: 'Et trykk ber Claude sitere påstandene i forrige svar, med lenker som åpner dokumentet der ordene står.',
+  cite: 'Be Claude vise kildene',
+  notNow: 'Ikke nå',
+  turnOff: 'Slå av',
+  offersOff: 'Forslagene er slått av. Slå dem på igjen i kildepanelet (/sources).',
 }
 
 /** The language the machine is set to, which is as close as a plugin gets to
