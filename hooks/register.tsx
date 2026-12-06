@@ -36,7 +36,7 @@ import type { Register } from 'claude-code'
 
 import type { Source } from '../types'
 import { locate, show } from './locate'
-import { PANE, pane } from './pane'
+import { PANE, openPane, pane } from './pane'
 import { TOOL, askedOf, inline, kindOf, kindsOn, nameOf, titled } from './source'
 import { modeOf, numbered, reading, renoted, systemOf, unshown } from './state'
 import { ELSEWHERE, PDF_ONLY, answerOf, known, toolFor } from './tell'
@@ -137,7 +137,7 @@ export const register: Register = on => {
   // Cite off, since the pane is where it is turned on again
   on('command.run', { command: 'sources' }, async $ => {
     const the = words()
-    const opened = await $.ui.open({ id: PANE, title: the.pane })
+    const opened = await openPane($)
 
     return { text: opened.isPlaced ? the.opened : the.notHere }
   })
@@ -153,7 +153,7 @@ export const register: Register = on => {
     const { Button, Text } = $.ui.resolve(e)
     const the = words()
     const count = (await known($)).length
-    const open = () => void $.ui.open({ id: PANE, title: the.pane, focus: true })
+    const open = () => void openPane($, true)
 
     return count === 0 ? (
       <Button key="open-sources" label={the.openPane} onPress={open} />
@@ -202,7 +202,7 @@ export const register: Register = on => {
 
     await renoted($, made)
     // Nowhere to draw a pane (a phone, a run with no window) is no failure
-    await $.ui.open({ id: PANE, title: words().pane })
+    await openPane($)
 
     return { result: answerOf(made, located) }
   })
