@@ -34,8 +34,7 @@ export type Words = {
   offers: string
   offerChoices: { on: string; off: string }
   nextSession: string
-  uncited: (names: string) => string
-  uncitedHow: string
+  uncited: (first: string, more: number) => string
   cite: string
   notNow: string
   turnOff: string
@@ -88,12 +87,10 @@ export const EN: Words = {
   offers: 'Suggest',
   offerChoices: { on: 'On', off: 'Off' },
   nextSession: 'Applies fully from your next session.',
-  uncited: names => `Claude read ${names} but did not show where its claims are said.`,
-  uncitedHow:
-    'One press asks Claude to cite the claims in its last answer, with links that open each document at the words.',
-  cite: 'Ask Claude for the sources',
+  uncited: (first, more) => `See where the answer stands in ${first}${more ? ` and ${more} more` : ''}?`,
+  cite: 'Show sources',
   notNow: 'Not now',
-  turnOff: 'Turn off',
+  turnOff: "Don't suggest again",
   offersOff: 'Suggestions are off. Turn them back on in the Sources pane (/sources).',
 }
 
@@ -143,11 +140,10 @@ const NB: Words = {
   offers: 'Foreslå',
   offerChoices: { on: 'På', off: 'Av' },
   nextSession: 'Gjelder fullt ut fra neste sesjon.',
-  uncited: names => `Claude leste ${names}, men viste ikke hvor påstandene står.`,
-  uncitedHow: 'Et trykk ber Claude sitere påstandene i forrige svar, med lenker som åpner dokumentet der ordene står.',
-  cite: 'Be Claude vise kildene',
+  uncited: (first, more) => `Vil du se hvor svaret står i ${first}${more ? ` og ${more} til` : ''}?`,
+  cite: 'Vis kildene',
   notNow: 'Ikke nå',
-  turnOff: 'Slå av',
+  turnOff: 'Ikke foreslå igjen',
   offersOff: 'Forslagene er slått av. Slå dem på igjen i kildepanelet (/sources).',
 }
 
