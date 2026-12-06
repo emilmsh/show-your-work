@@ -543,7 +543,7 @@ test('a turn that read documents and cited none is offered its sources in one pr
 
   await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
   await $.tool.call({ tool: 'Bash', command: 'python read.py "C:\\work\\model.xlsx"' } as never)
-  expect(await offer()).toMatch(/report\.docx, model\.xlsx/)
+  expect(await offer()).toMatch(/report\.docx (and|og) 1 (more|til)\?/)
 
   // One press asks for the sources, as the reader's own words
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })

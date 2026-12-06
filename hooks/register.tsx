@@ -112,17 +112,14 @@ export const register: Register = on => {
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const the = words()
-    // A long name by its head and tail: the line says WHICH documents, it
-    // need not spell them out
-    const short = (name: string) => (name.length > 40 ? `${name.slice(0, 24)}…${name.slice(-12)}` : name)
-    const names = read_.length > 3 ? `${read_.slice(0, 3).map(short).join(', ')} …` : read_.map(short).join(', ')
+    // One line, asked rather than announced: the first document by name
+    // (a long one by its head and tail), the rest as a count
+    const name = read_[0] ?? ''
+    const first = name.length > 32 ? `${name.slice(0, 20)}…${name.slice(-10)}` : name
 
     return (
-      <Box flexDirection="column" rowGap={1}>
-        <Box flexDirection="column">
-          <Text>{the.uncited(names)}</Text>
-          <Text dimColor>{the.uncitedHow}</Text>
-        </Box>
+      <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={2}>
+        <Text dimColor>{the.uncited(first, read_.length - 1)}</Text>
         <Box flexDirection="row" columnGap={1}>
           <Button
             key="cite"
