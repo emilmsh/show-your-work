@@ -94,19 +94,25 @@ sure can we be? Show me where each thing is said.
 
 Then press the links in the answer.
 
+At the first citation a **Sources** pane opens beside the answer, listing
+every source of the session. Closed it? Type `/sources`, or, in the desktop
+app, right-click anywhere in the conversation and pick **Show the Sources
+pane**. The pane is also where you set how eager Claude is to cite (below).
+
 ## When Claude cites
 
 Out of the box Claude cites by itself: whenever it tells you what a document
 says, it backs the claims that matter — figures, findings, dates, quotes —
 and leaves the rest. It does not cite code it is editing.
 
-You decide how eager it is. Open the Sources pane (`/sources`) and set
-**Cite**:
+You decide how eager it is. Open the Sources pane (`/sources`, or a
+right-click in the desktop app) and set **Cite**. Hold the pointer over it
+for what each choice means:
 
 - **By itself**: the default.
 - **When I ask**: only when you ask where something is said, or for sources.
 - **Off**: the plugin offers Claude nothing. Links already in the session
-  keep working.
+  keep working, and the pane stays, so you can turn it back on.
 
 The choice is remembered, and applies fully from your next session.
 
@@ -150,7 +156,8 @@ got something from. That is the whole idea.
 - **Keeps a list.** A **Sources** pane lists every source of the session, with
   the claim and the quoted words. Sort it by the order cited, by file or by
   kind, filter it by kind or to the ones that were not found, and group it
-  under a heading per file or per kind. `/sources` opens the pane.
+  under a heading per file or per kind. `/sources` opens the pane, and so
+  does a right-click in the desktop app.
 
 ## Sources it can show
 

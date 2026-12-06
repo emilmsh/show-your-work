@@ -40,6 +40,12 @@ const registered: string[] = []
 /** What the session's own record holds of earlier calls; a test sets it */
 let transcript: { role: 'assistant'; text: string; toolUses: { tool_use_id: string; tool: string; input: Record<string, unknown>; text: string }[] }[] = []
 
+/** The panes the plugin has opened */
+const opened: string[] = []
+
+/** The commands the plugin has registered */
+const commands: string[] = []
+
 /** …and what each told the model about itself */
 const described: string[] = []
 
@@ -68,8 +74,16 @@ function machine(
 
     return { value: { tool: TOOL } }
   })
-  on('command.register', () => ({ value: { command: 'sources' } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('command.register', (_, e) => {
+    commands.push(e.name)
+
+    return { value: { command: 'sources' } }
+  })
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+
+    return { value: { isPlaced: true } }
+  })
   on('ui.toast', () => ({ value: undefined }))
   on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: 'C:\\plugins\\show-your-work' } }))
   // What each system's environment holds, and no more
@@ -500,7 +514,10 @@ test('citing is the default: the tool says when to call it, unless the reader tu
   expect(await start()).toMatch(/^Use this when the user asks where something is said/)
   // Off: no tool at all, and one called all the same refuses and starts nothing
   mode = 'off'
+  commands.length = 0
   expect(await start()).toBe(undefined)
+  // …but /sources stays: the pane is where Cite is turned on again
+  expect(commands).toEqual(['sources'])
   expect(await cite($, { source: REPORT, quote: 'words' })).toMatch(/^DENIED: The user has turned Show your work off/)
 })
 
@@ -582,4 +599,48 @@ test('a source nobody noted is read from the transcript: the link is drawn all t
   expect((await pane.findAll({ type: 'Button' })).map(button => button.key)).toEqual(['source-1', 'source-2'])
   await pane.unmount()
   transcript = []
+})
+
+test('the pane: Cite explained under the pointer, and the pills side by side only when all fit', async ($, on) => {
+  machine(on)
+
+  await cite($, { source: REPORT, quote: 'in the report' })
+  await cite($, { source: MODEL, cell: 'Results!B2', quote: 'in the model' })
+
+  const wide = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 120 }, surface: 'desktop' })
+  // What the three choices do, in a card the pointer reveals
+  const tip = await wide.findAll({ type: 'Text', text: /^(By itself|Av seg selv): / })
+
+  expect(tip).toHaveLength(1)
+  // Bare pills: the values say what they do, no label in front
+  expect((await wide.find({ type: 'Select', key: 'sort' }))?.props.label).toBe(undefined)
+  const filters = (await wide.find({ type: 'Select', key: 'filter' }))?.props.options as { label: string }[]
+
+  expect(filters[0]?.label).toMatch(/^(All sources|Alle kilder) \(2\)$/)
+  expect((await wide.find({ type: 'Box', key: 'view' }))?.props.flexDirection).toBe('row')
+  await wide.unmount()
+
+  // Too narrow for all three: one under the other, never two and one
+  const narrow = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 30 }, surface: 'desktop' })
+
+  expect((await narrow.find({ type: 'Box', key: 'view' }))?.props.flexDirection).toBe('column')
+  await narrow.unmount()
+})
+
+test('the desktop’s right-click menu has a row that opens the pane, whatever Cite is set to', async ($, on) => {
+  let mode: string | undefined = 'off'
+
+  machine(on)
+  chosen(on, () => mode)
+
+  const menu = await $.ui.mount({ plugin: 'show-your-work', component: 'ContextMenu', props: {}, surface: 'desktop' })
+  const row = await menu.find({ type: 'Button', key: 'open-sources' })
+
+  opened.length = 0
+
+  expect(String(row?.props.label)).toMatch(/^(Show the Sources pane|Vis kildepanelet)$/)
+  await menu.press({ key: 'open-sources' })
+  expect(opened).toEqual(['sources'])
+  await menu.unmount()
+  mode = undefined
 })

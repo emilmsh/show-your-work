@@ -62,14 +62,19 @@ export const register: Register = on => {
 
     const system = await systemOf($)
 
-    // Off, or on a system nothing can be shown on: no tool for the model to
-    // reach for
-    if (mode === 'off' || kindsOn(system).length === 0) {
+    // On a system nothing can be shown on: nothing at all
+    if (kindsOn(system).length === 0) {
       return next(e)
     }
 
-    await $.tool.register({ name: 'show_source', ...toolFor(mode, system) })
+    // The pane is where Cite is set, so it stays reachable when Cite is off:
+    // without it, the reader who chose «Off» could never choose again
     await $.command.register({ name: 'sources', description: words().command })
+
+    // Off: no tool for the model to reach for
+    if (mode !== 'off') {
+      await $.tool.register({ name: 'show_source', ...toolFor(mode, system) })
+    }
 
     return next(e)
   })
@@ -128,12 +133,35 @@ export const register: Register = on => {
   })
 
   // The pane opens by itself at the first citation; this brings it back
-  // after it has been closed, and opens it before there is any
+  // after it has been closed, and opens it before there is any — also with
+  // Cite off, since the pane is where it is turned on again
   on('command.run', { command: 'sources' }, async $ => {
     const the = words()
     const opened = await $.ui.open({ id: PANE, title: the.pane })
 
     return { text: opened.isPlaced ? the.opened : the.notHere }
+  })
+
+  // A row in the menu the desktop opens on the transcript (a right-click):
+  // the pane one click away for a reader who does not type commands. Off
+  // too, for the same reason as the command.
+  on('ui.render', { component: 'ContextMenu' }, async ($, e, next) => {
+    if (kindsOn(await systemOf($)).length === 0) {
+      return next(e)
+    }
+
+    const { Button, Text } = $.ui.resolve(e)
+    const the = words()
+    const count = (await known($)).length
+    const open = () => void $.ui.open({ id: PANE, title: the.pane, focus: true })
+
+    return count === 0 ? (
+      <Button key="open-sources" label={the.openPane} onPress={open} />
+    ) : (
+      <Button key="open-sources" label={the.openPane} onPress={open}>
+        <Text dimColor>{the.count(count, count)}</Text>
+      </Button>
+    )
   })
 
   on('tool.run', { tool: 'mcp__show-your-work__show_source' }, async ($, e) => {

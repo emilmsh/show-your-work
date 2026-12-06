@@ -13,11 +13,8 @@ export type Words = {
   none: string
   noneFit: string
   count: (shown: number, all: number) => string
-  sort: string
   sorts: Record<View['sort'], string>
-  group: string
   groups: Record<View['group'], string>
-  filter: string
   all: string
   missing: string
   unchecked: string
@@ -27,8 +24,10 @@ export type Words = {
   command: string
   opened: string
   notHere: string
+  openPane: string
   mode: string
   modes: Record<Mode, string>
+  modeTip: readonly string[]
   nextSession: string
   uncited: (names: string) => string
   cite: string
@@ -45,12 +44,9 @@ export const EN: Words = {
   none: 'No sources yet.',
   noneFit: 'No sources fit the filter.',
   count: (shown, all) => (shown === all ? `${all} sources` : `${shown} of ${all} sources`),
-  sort: 'Sort',
-  sorts: { cited: 'In the order cited', file: 'By file', kind: 'By kind' },
-  group: 'Group',
-  groups: { none: 'One list', file: 'By file', kind: 'By kind' },
-  filter: 'Show',
-  all: 'All',
+  sorts: { cited: 'As cited', file: 'Sorted by file', kind: 'Sorted by kind' },
+  groups: { none: 'One list', file: 'Grouped by file', kind: 'Grouped by kind' },
+  all: 'All sources',
   missing: 'Not found',
   unchecked: 'not checked',
   kinds: {
@@ -67,8 +63,15 @@ export const EN: Words = {
   command: 'Open the pane with the sources Claude has cited in this session',
   opened: 'The Sources pane is open.',
   notHere: 'The Sources pane cannot be shown here.',
+  openPane: 'Show the Sources pane',
   mode: 'Cite',
   modes: { always: 'By itself', asked: 'When I ask', off: 'Off' },
+  modeTip: [
+    'By itself: Claude backs the claims that matter — figures, findings, dates, quotes — without being asked. Not every sentence, and not code it is editing.',
+    'When I ask: only when you ask where something is said, or for sources.',
+    'Off: Claude is offered no way to cite. Links already in the session keep working.',
+    'A change applies fully from your next session.',
+  ],
   nextSession: 'Applies fully from your next session.',
   uncited: names => `Claude read ${names} and showed no sources.`,
   cite: 'Show the sources',
@@ -85,12 +88,9 @@ const NB: Words = {
   none: 'Ingen kilder ennå.',
   noneFit: 'Ingen kilder passer filteret.',
   count: (shown, all) => (shown === all ? `${all} kilder` : `${shown} av ${all} kilder`),
-  sort: 'Sorter',
-  sorts: { cited: 'I den rekkefølgen de ble vist til', file: 'Etter fil', kind: 'Etter type' },
-  group: 'Grupper',
-  groups: { none: 'Én liste', file: 'Etter fil', kind: 'Etter type' },
-  filter: 'Vis',
-  all: 'Alle',
+  sorts: { cited: 'Som sitert', file: 'Sortert etter fil', kind: 'Sortert etter type' },
+  groups: { none: 'Én liste', file: 'Gruppert etter fil', kind: 'Gruppert etter type' },
+  all: 'Alle kilder',
   missing: 'Ikke funnet',
   unchecked: 'ikke kontrollert',
   kinds: {
@@ -107,8 +107,15 @@ const NB: Words = {
   command: 'Åpne panelet med kildene Claude har vist til i denne sesjonen',
   opened: 'Kildepanelet er åpnet.',
   notHere: 'Kildepanelet kan ikke vises her.',
+  openPane: 'Vis kildepanelet',
   mode: 'Siter',
   modes: { always: 'Av seg selv', asked: 'Når jeg ber om det', off: 'Av' },
+  modeTip: [
+    'Av seg selv: Claude viser kilden til det som teller – tall, funn, datoer, sitater – uten at du ber om det. Ikke hver setning, og ikke kode den redigerer.',
+    'Når jeg ber om det: bare når du spør hvor noe står, eller ber om kilder.',
+    'Av: Claude får ingen måte å sitere på. Lenker som alt står i samtalen, virker fortsatt.',
+    'Et bytte gjelder fullt ut fra neste sesjon.',
+  ],
   nextSession: 'Gjelder fullt ut fra neste sesjon.',
   uncited: names => `Claude leste ${names} og viste ingen kilder.`,
   cite: 'Vis kildene',
