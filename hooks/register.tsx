@@ -131,7 +131,7 @@ export const register: Register = on => {
             onPress={async () => {
               await reading($)
               await $.prompt.submit({
-                text: 'Show me where each claim in your last answer is said: cite them with show_source, and tell me if any is not in the source.',
+                text: the.citeAsk,
                 asUser: true,
               })
             }}
