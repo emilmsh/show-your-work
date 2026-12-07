@@ -21,6 +21,8 @@ const view = atom(
 
 const uncited = atom({ plugin: 'show-your-work', key: 'uncited' } as const, [], { shape: 'uncited-1' })
 
+const cited = atom({ plugin: 'show-your-work', key: 'cited' } as const, false, { shape: 'cited-1' })
+
 /** The most kept: a session that cites more than this has long since scrolled
  *  the first ones out of reach */
 const MOST = 500
@@ -82,9 +84,27 @@ export async function unshown($: EngineInterface): Promise<readonly string[]> {
   return read($, uncited)
 }
 
-/** Adds documents a turn read; none (the default) empties the list */
+/** Adds documents a turn read; none (the default) empties the list. A turn
+ *  that has cited adds nothing more: the answer to «show the sources» reads
+ *  the files again, and must not be offered its sources while it gives them */
 export async function reading($: EngineInterface, names: readonly string[] = []): Promise<void> {
+  if (names.length > 0 && (await read($, cited))) {
+    return
+  }
+
   await update($, uncited, list => (names.length === 0 ? [] : [...new Set([...list, ...names])].slice(-20)))
+}
+
+/** The turn has cited a source: nothing it reads from here on is offered */
+export async function citing($: EngineInterface): Promise<void> {
+  await reading($)
+  await update($, cited, () => true)
+}
+
+/** A new turn: nothing on offer, nothing cited yet */
+export async function turnStarts($: EngineInterface): Promise<void> {
+  await reading($)
+  await update($, cited, () => false)
 }
 
 export const MODES: readonly Mode[] = ['always', 'asked', 'off']

@@ -38,7 +38,7 @@ import type { Source } from '../types'
 import { locate, show } from './locate'
 import { PANE, openPane, pane } from './pane'
 import { TOOL, askedOf, inline, kindOf, kindsOn, nameOf, titled } from './source'
-import { modeOf, numbered, offering, offersOf, reading, renoted, systemOf, unshown } from './state'
+import { citing, modeOf, numbered, offering, offersOf, reading, renoted, systemOf, turnStarts, unshown } from './state'
 import { ELSEWHERE, PDF_ONLY, answerOf, known, toolFor } from './tell'
 import { words } from './words'
 
@@ -58,6 +58,8 @@ const DOCUMENT = /[^\s"'<>|*?]+\.(docx?|pptx?|xlsx?|pdf)\b/gi
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    // A session starts as a turn does: nothing on offer, nothing cited
+    await turnStarts($)
     const mode = await modeOf($)
 
     const system = await systemOf($)
@@ -81,7 +83,7 @@ export const register: Register = on => {
 
   // A new turn starts clean: what the last one read is no longer on offer
   on('prompt.submit', async ($, e, next) => {
-    await reading($)
+    await turnStarts($)
 
     return next(e)
   })
@@ -106,7 +108,8 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const read_ = await unshown($)
 
-    if (e.props.hasSurvey || read_.length === 0 || (await modeOf($)) === 'off' || !(await offersOf($))) {
+    // Not while a turn runs: the offer is for an answer that is finished
+    if (e.props.hasSurvey || e.props.isWorking || read_.length === 0 || (await modeOf($)) === 'off' || !(await offersOf($))) {
       return next(e)
     }
 
@@ -214,7 +217,7 @@ export const register: Register = on => {
     const located = await locate(citation, input.show === true, $)
 
     // Cited: the turn is no longer one that read documents and showed nothing
-    await reading($)
+    await citing($)
 
     const made = { ...citation, page: located.page || asked.page, status: located.status }
 
