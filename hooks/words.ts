@@ -36,6 +36,8 @@ export type Words = {
   nextSession: string
   uncited: (first: string, more: number) => string
   cite: string
+  /** What a press on «cite» sends, as the reader's own message */
+  citeAsk: string
   notNow: string
   turnOff: string
   offersOff: string
@@ -89,6 +91,7 @@ export const EN: Words = {
   nextSession: 'Applies fully from your next session.',
   uncited: (first, more) => `See where the answer stands in ${first}${more ? ` and ${more} more` : ''}?`,
   cite: 'Show sources',
+  citeAsk: 'Show me where each claim in your last answer is said: cite them with show_source, and tell me if any is not in the source.',
   notNow: 'Not now',
   turnOff: "Don't suggest again",
   offersOff: 'Suggestions are off. Turn them back on in the Sources pane (/sources).',
@@ -142,6 +145,7 @@ const NB: Words = {
   nextSession: 'Gjelder fullt ut fra neste sesjon.',
   uncited: (first, more) => `Vil du se hvor svaret står i ${first}${more ? ` og ${more} til` : ''}?`,
   cite: 'Vis kildene',
+  citeAsk: 'Vis meg hvor hver påstand i forrige svar står: siter dem med show_source, og si fra om noen ikke står i kilden.',
   notNow: 'Ikke nå',
   turnOff: 'Ikke foreslå igjen',
   offersOff: 'Forslagene er slått av. Slå dem på igjen i kildepanelet (/sources).',

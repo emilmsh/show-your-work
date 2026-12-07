@@ -555,7 +555,7 @@ test('a turn that read documents and cited none is offered its sources in one pr
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   await ui.press({ key: 'cite' })
   await ui.unmount()
-  expect(asked.at(-1)).toMatch(/cite them with show_source/)
+  expect(asked.at(-1)).toMatch(/(cite them|siter dem) (with|med) show_source/)
   expect(await offer()).toBe(undefined)
 
   // «Not now» puts it away for this turn
