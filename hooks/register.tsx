@@ -52,6 +52,11 @@ const CITED = /(?<![«"“`])[ \t]*\[(\d{1,6})\](?![(»"”`])/g
  *  pressed. (Markdown draws only http, https and file links.) */
 const HREF = 'https://source.invalid/'
 
+/** The answers drawn here, by row, as plain text with each link written as
+ *  its label: the desktop's own menu has no Copy on a row a plugin draws, so
+ *  the plugin's menu rows copy these */
+const drawn = new Map<string, string>()
+
 /** The kinds a turn is offered sources for: documents, never the code and
  *  notes a coding session reads all day */
 const DOCUMENT = /[^\s"'<>|*?]+\.(docx?|pptx?|xlsx?|pdf)\b/gi
@@ -171,17 +176,34 @@ export const register: Register = on => {
       return next(e)
     }
 
-    const { Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     const the = words()
     const count = (await known($)).length
     const open = () => void openPane($, true)
+    // On an answer this plugin drew, the desktop offers no Copy of its own
+    const answer = e.props.row === undefined ? undefined : drawn.get(e.props.row.requestId)
+    const picked = answer === undefined ? '' : (e.props.selection?.text ?? '')
 
-    return count === 0 ? (
-      <Button key="open-sources" label={the.openPane} onPress={open} />
-    ) : (
-      <Button key="open-sources" label={the.openPane} onPress={open}>
-        <Text dimColor>{the.count(count, count)}</Text>
-      </Button>
+    return (
+      <Box>
+        {picked !== '' && (
+          <Button key="copy" label={the.copy} onPress={press => void $.ui.copy({ text: picked, surface: press.surface })} />
+        )}
+        {answer !== undefined && (
+          <Button
+            key="copy-answer"
+            label={the.copyAnswer}
+            onPress={press => void $.ui.copy({ text: answer, surface: press.surface })}
+          />
+        )}
+        {count === 0 ? (
+          <Button key="open-sources" label={the.openPane} onPress={open} />
+        ) : (
+          <Button key="open-sources" label={the.openPane} onPress={open}>
+            <Text dimColor>{the.count(count, count)}</Text>
+          </Button>
+        )}
+      </Box>
     )
   })
 
@@ -254,6 +276,20 @@ export const register: Register = on => {
 
       return source === undefined ? whole : ` [${inline(source, the)}](${HREF}${source.n}${titled(source)})`
     })
+
+    drawn.delete(e.requestId)
+    drawn.set(
+      e.requestId,
+      e.props.text.replace(CITED, (whole, digits: string) => {
+        const source = mine.get(Number(digits))
+
+        return source === undefined ? whole : ` [${inline(source, the)}]`
+      }),
+    )
+    // The most recent hundred are enough: a menu is opened on what is on screen
+    for (const old of [...drawn.keys()].slice(0, Math.max(0, drawn.size - 100))) {
+      drawn.delete(old)
+    }
 
     // The answer is drawn here, not by `next`: only a Markdown of the
     // plugin's own hands it the press on a link

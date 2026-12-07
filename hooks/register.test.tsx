@@ -668,8 +668,45 @@ test('the desktop’s right-click menu has a row that opens the pane, whatever C
   expect(String(row?.props.label)).toMatch(/^(Show the Sources pane|Vis kildepanelet)$/)
   await menu.press({ key: 'open-sources' })
   expect(opened).toEqual(['sources'])
+  // Elsewhere than on an answer of ours, no Copy: the desktop has its own
+  expect(await menu.find({ type: 'Button', key: 'copy-answer' })).toBe(undefined)
   await menu.unmount()
   mode = undefined
+})
+
+test('on an answer the plugin drew, the menu copies it, and the selection in it', async ($, on) => {
+  const copied: string[] = []
+  machine(on)
+  chosen(on, () => 'always')
+  on('ui.copy', (_, e) => {
+    copied.push(e.text)
+
+    return { value: { isCopied: true as const } }
+  })
+
+  await cite($, { source: REPORT, quote: 'first' })
+
+  const answer = await $.ui.mount({
+    ...ANSWER,
+    requestId: 'reply-1',
+    surface: 'desktop',
+    props: { text: 'One claim [1].', isFirstOfReply: true },
+  })
+  const row = { component: 'AssistantMessage', requestId: 'reply-1' } as const
+  const menu = await $.ui.mount({
+    plugin: 'show-your-work',
+    component: 'ContextMenu',
+    props: { row, selection: { text: 'One claim', requestId: 'reply-1' } },
+    surface: 'desktop',
+  })
+
+  await menu.press({ key: 'copy' })
+  await menu.press({ key: 'copy-answer' })
+  // The link is written as what it reads, never the plugin's own address
+  expect(copied[0]).toBe('One claim')
+  expect(copied[1]).toMatch(/^One claim \[report, (p|s)\. \d+\]\.$/)
+  await menu.unmount()
+  await answer.unmount()
 })
 
 test('the suggestion above the prompt can be turned off, and on again in the pane', async ($, on) => {
