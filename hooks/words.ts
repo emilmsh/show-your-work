@@ -28,6 +28,8 @@ export type Words = {
   opened: string
   notHere: string
   openPane: string
+  copy: string
+  copyAnswer: string
   mode: string
   modes: Record<Mode, string>
   modeTip: readonly string[]
@@ -77,6 +79,8 @@ export const EN: Words = {
   opened: 'The Sources pane is open.',
   notHere: 'The Sources pane cannot be shown here.',
   openPane: 'Show the Sources pane',
+  copy: 'Copy',
+  copyAnswer: 'Copy the answer',
   mode: 'Cite',
   modes: { always: 'By itself', asked: 'When I ask', off: 'Off' },
   modeTip: [
@@ -131,6 +135,8 @@ const NB: Words = {
   opened: 'Kildepanelet er åpnet.',
   notHere: 'Kildepanelet kan ikke vises her.',
   openPane: 'Vis kildepanelet',
+  copy: 'Kopier',
+  copyAnswer: 'Kopier svaret',
   mode: 'Siter',
   modes: { always: 'Av seg selv', asked: 'Når jeg ber om det', off: 'Av' },
   modeTip: [
