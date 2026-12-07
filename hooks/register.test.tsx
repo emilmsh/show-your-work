@@ -460,6 +460,8 @@ test('on Linux a PDF is the one kind shown, by the program PDF Scholar names its
   ])
 
   // A Word file that a turn reads is not offered sources for; a PDF is
+  // (in a turn of its own: this one has cited)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.tool.call({ tool: 'Read', file_path: '/home/reader/work/report.docx' } as never)
   await $.tool.call({ tool: 'Read', file_path: '/home/reader/work/paper.pdf' } as never)
 
@@ -544,6 +546,10 @@ test('a turn that read documents and cited none is offered its sources in one pr
   await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
   await $.tool.call({ tool: 'Bash', command: 'python read.py "C:\\work\\model.xlsx"' } as never)
   expect(await offer()).toMatch(/report\.docx (and|og) 1 (more|til)\?/)
+  // …but not while the turn is still running
+  const working = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true }, surface: 'desktop' })
+  expect(await working.find({ type: 'Button', key: 'cite' })).toBe(undefined)
+  await working.unmount()
 
   // One press asks for the sources, as the reader's own words
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -559,10 +565,18 @@ test('a turn that read documents and cited none is offered its sources in one pr
   await later.unmount()
   expect(await offer()).toBe(undefined)
 
-  // And a turn that cites is offered nothing
+  // And a turn that cites is offered nothing — not even for what it reads
+  // after the citation (the answer to the press reads the files again)
   await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
   await cite($, { source: REPORT, quote: 'words' })
   expect(await offer()).toBe(undefined)
+  await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
+  expect(await offer()).toBe(undefined)
+
+  // The next turn starts afresh
+  await $.prompt.submit({ text: 'next' } as never)
+  await $.tool.call({ tool: 'Read', file_path: REPORT } as never)
+  expect(await offer()).toMatch(/report\.docx/)
 })
 
 test('a source nobody noted is read from the transcript: the link is drawn all the same', async ($, on) => {

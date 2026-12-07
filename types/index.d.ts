@@ -49,6 +49,9 @@ declare module 'claude-code' {
       /** The documents this turn has read and not cited: file names, in the
        *  order read. Emptied when a turn starts and when a source is cited. */
       uncited: Shaped<string[]>
+      /** Whether this turn has cited a source: what it reads after that is
+       *  not offered. False again when a turn starts. */
+      cited: Shaped<boolean>
     }
   }
 }
