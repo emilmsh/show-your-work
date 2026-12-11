@@ -111,9 +111,9 @@ export function answerOf(source: Source, located: Located): string {
 
 /** The verdict an answer of `answerOf` gives */
 const statusOfAnswer = (text: string): Status =>
-  /NOT checked/.test(text)
+  /NOT checked|Could not be checked/.test(text)
     ? 'unchecked'
-    : /NOT FOUND|does NOT match|holds no cell|Could not be checked/.test(text)
+    : /NOT FOUND|does NOT match|holds no cell/.test(text)
       ? 'missing'
       : 'found'
 
