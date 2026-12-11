@@ -211,6 +211,57 @@ test('a lookup that fails is told as unverified, never as found', async ($, on) 
   )
 })
 
+test('a lookup that fails is not listed as not found', async ($, on) => {
+  // 2026-12-11: PDF Scholar answered late, and eight quotes that were in
+  // their files stood in the pane as «not found». A failure says nothing
+  // about the words: the source is unchecked, never missing.
+  machine(on, request => (request.quote === 'busy' ? { error: 'the program did not answer in a minute' } : { found: false }))
+
+  expect(await cite($, { source: REPORT, quote: 'busy' })).toMatch(/^\[1\] Could not be checked/)
+  expect(await cite($, { source: REPORT, quote: 'gone' })).toMatch(/^\[2\] NOT FOUND/)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const labels = (await ui.findAll({ type: 'Button' }))
+    .filter(button => button.key !== 'mode-info')
+    .map(button => String(button.props.label))
+
+  expect(labels).toEqual(['report.docx', '✗ report.docx'])
+  await ui.select({ key: 'filter', value: 'missing' })
+  expect((await ui.findAll({ type: 'Button' })).filter(button => button.key !== 'mode-info').map(button => button.key)).toEqual(['source-2'])
+  // The filter is kept: put it back for the next look
+  await ui.select({ key: 'filter', value: 'all' })
+  await ui.unmount()
+
+  // …and read back the same from the transcript, as a resumed session does
+  transcript = [
+    {
+      role: 'assistant',
+      text: '',
+      toolUses: [
+        {
+          tool_use_id: 't1',
+          tool: TOOL,
+          input: { source: PAPER, quote: 'late', page: 4 },
+          text: '[7] Could not be checked (PDF Scholar did not answer). Treat the claim as unverified and tell the user.',
+        },
+      ],
+    },
+  ]
+  try {
+    const again = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const read = (await again.findAll({ type: 'Button' }))
+      .filter(button => button.key !== 'mode-info')
+      .map(button => String(button.props.label))
+
+    // The transcript's PDF, on its page and with no ✗
+    expect(read).toContain(read.find(label => /^(p|s)\. 4$/.test(label)))
+    expect(read.filter(label => label.startsWith('✗'))).toEqual(['✗ report.docx'])
+    await again.unmount()
+  } finally {
+    transcript = []
+  }
+})
+
 test('the number in an answer is drawn as a link that reads as the place', async ($, on) => {
   const runs = machine(on, request => (request.quote === 'gone' ? { found: false } : { found: true, page: 7 }))
 

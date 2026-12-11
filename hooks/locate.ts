@@ -15,7 +15,10 @@ import { words } from './words'
  *  words could not be checked at all. */
 export type Located = { status: Status; page: number; detail: string; error?: string }
 
-const failure = (error: string): Located => ({ status: 'missing', page: 0, detail: '', error })
+// Not checked, never «missing»: a program that did not answer in time says
+// nothing about the words (2026-12-11: PDF Scholar answered late, and eight
+// PDF quotes that were in their files were listed as not found)
+const failure = (error: string): Located => ({ status: 'unchecked', page: 0, detail: '', error })
 
 /** How a system runs its script. Each finds the script by the plugin's own
  *  folder, which the engine names in the environment — no path is put
@@ -101,7 +104,12 @@ async function byScript($: EngineInterface, source: Source, isShown: boolean): P
   }
 
   return {
-    status: source.kind === 'web' ? 'unchecked' : answer.found === true ? 'found' : 'missing',
+    status:
+      source.kind === 'web' || typeof answer.error === 'string'
+        ? 'unchecked'
+        : answer.found === true
+          ? 'found'
+          : 'missing',
     page: typeof answer.page === 'number' ? answer.page : 0,
     detail:
       source.kind === 'excel' ? excelDetail(answer) : answer.where === 'notes' ? 'in the speaker notes' : '',
@@ -241,7 +249,11 @@ async function byPdfScholar($: EngineInterface, source: Source, isShown: boolean
     }
 
     return {
-      status: /NOT FOUND|could not be checked|Only part of the quote/.test(text) ? 'missing' : 'found',
+      status: /NOT FOUND|Only part of the quote/.test(text)
+        ? 'missing'
+        : /could not be checked/.test(text)
+          ? 'unchecked'
+          : 'found',
       page: Number(/on page (\d+)/.exec(text)?.[1] ?? source.page),
       detail: '',
     }
