@@ -1,0 +1,90 @@
+name: release-linux-desktop-mcp
+on:
+  push:
+    branches: [qa/release-linux-desktop-mcp]
+permissions:
+  contents: read
+jobs:
+  open-source:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the Codex candidate
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-platform
+        run: |
+          mkdir -p "$CODEX_HOME"
+          npm install --global @openai/codex@0.157.1
+          node desktop/package-codex.mjs "$RUNNER_TEMP/candidate" 0.6.0 --linux
+          codex plugin marketplace add "$RUNNER_TEMP/candidate" --json
+          codex plugin add show-your-work@show-your-work-local --json
+          codex mcp list --json > "$RUNNER_TEMP/mcp.json"
+          root="$(node -p 'require("node:fs").realpathSync(require(process.argv[1])[0].transport.cwd + "/demo")' "$RUNNER_TEMP/mcp.json")"
+          echo "QA_SOURCE_ROOT=$root" >> "$GITHUB_ENV"
+      - name: Install the published PDF Scholar Linux build
+        if: runner.os == 'Linux'
+        run: |
+          curl --fail --location --retry 3 https://github.com/emilmsh/pdf-scholar/releases/download/v0.93.1/PDF-Scholar-0.93.1.deb -o "$RUNNER_TEMP/pdf.deb"
+          dpkg-deb -x "$RUNNER_TEMP/pdf.deb" "$RUNNER_TEMP/reader"
+          echo "QA_PDF_DATA=$HOME/.config/PDF Scholar" >> "$GITHUB_ENV"
+          echo 'QA_PDF_EXE='${RUNNER_TEMP}'/reader/opt/PDF Scholar/pdf-scholar' >> "$GITHUB_ENV"
+          echo 'QA_PDF_ASAR='${RUNNER_TEMP}'/reader/opt/PDF Scholar/resources/app.asar' >> "$GITHUB_ENV"
+      - name: Install the published PDF Scholar Mac build
+        if: runner.os == 'macOS'
+        run: |
+          curl --fail --location --retry 3 https://github.com/emilmsh/pdf-scholar/releases/download/v0.93.1/PDF-Scholar-0.93.1-x64.dmg -o "$RUNNER_TEMP/pdf.dmg"
+          mkdir "$RUNNER_TEMP/reader-mount" "$RUNNER_TEMP/reader"
+          hdiutil attach "$RUNNER_TEMP/pdf.dmg" -nobrowse -mountpoint "$RUNNER_TEMP/reader-mount"
+          app="$(find "$RUNNER_TEMP/reader-mount" -maxdepth 1 -name '*.app' -print -quit)"
+          ditto "$app" "$RUNNER_TEMP/reader/PDF Scholar.app"
+          hdiutil detach "$RUNNER_TEMP/reader-mount"
+          echo "QA_PDF_DATA=$HOME/Library/Application Support/PDF Scholar" >> "$GITHUB_ENV"
+          echo 'QA_PDF_EXE='${RUNNER_TEMP}'/reader/PDF Scholar.app/Contents/MacOS/PDF Scholar' >> "$GITHUB_ENV"
+          echo 'QA_PDF_ASAR='${RUNNER_TEMP}'/reader/PDF Scholar.app/Contents/Resources/app.asar' >> "$GITHUB_ENV"
+      - name: Install the screenshot browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/capture" "$RUNNER_TEMP/screens"
+          npm install --prefix "$RUNNER_TEMP/capture" playwright@1.56.1
+          if [ "$(uname)" = Linux ]; then
+            "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install --with-deps chromium
+            sudo apt-get install -y -qq ffmpeg xdotool
+            curl --fail --location --retry 3 https://update.code.visualstudio.com/latest/linux-deb-x64/stable -o "$RUNNER_TEMP/code.deb"
+            dpkg-deb -x "$RUNNER_TEMP/code.deb" "$RUNNER_TEMP/real-vscode"
+            echo "QA_CODE_BIN=$RUNNER_TEMP/real-vscode/usr/share/code/bin/code" >> "$GITHUB_ENV"
+          else
+            "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install chromium
+          fi
+      - name: Open PDF Scholar and exercise the real Codex MCP and source panel
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-platform
+        run: |
+          mkdir -p "$QA_PDF_DATA/mcp"
+          (
+            cd "$QA_PDF_DATA/mcp"
+            npx --yes @electron/asar@3.4.1 extract-file "$QA_PDF_ASAR" out/mcp/pdf-scholar-mcp.cjs
+          )
+          echo '{"mcp":{"clients":{"claude":true,"codex":true,"other":false},"live":true}}' > "$QA_PDF_DATA/pdfx-state.json"
+          node -e 'console.log(JSON.stringify({command:process.env.QA_PDF_EXE}))' > "$QA_PDF_DATA/mcp/command.json"
+          export QA_CAPTURE_DIR="$RUNNER_TEMP/screens"
+          export QA_PLAYWRIGHT="$RUNNER_TEMP/capture/node_modules/playwright/index.mjs"
+          if [ "$(uname)" = Linux ]; then
+            xvfb-run -a -s "-screen 0 1440x900x24" bash scripts/test/qa-codex-openers.sh
+          else
+            bash scripts/test/qa-codex-openers.sh
+          fi
+      - name: Upload screenshots and recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-test-${{ runner.os }}
+          path: ${{ runner.temp }}/screens/
+          if-no-files-found: warn
+          retention-days: 14
