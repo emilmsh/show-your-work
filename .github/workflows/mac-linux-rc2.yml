@@ -1,0 +1,68 @@
+name: mac-linux-rc2
+on:
+  push:
+    branches: [qa/mac-linux-rc2]
+permissions:
+  contents: read
+jobs:
+  matrix:
+    name: rc.2 on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Claude Code and Codex CLI
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.330 @openai/codex@0.157.1
+          claude --version
+          codex --version
+      - name: Install Claude Code plugin from GitHub and run its hook suite
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-parity
+          DISABLE_AUTOUPDATER: '1'
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          claude plugin marketplace add 'emilmsh/show-your-work#v0.6.0-rc.2'
+          claude plugin install show-your-work@show-your-work --scope user
+          installed="$(node -e 'const p=require(process.env.CLAUDE_CONFIG_DIR+"/plugins/installed_plugins.json").plugins["show-your-work@show-your-work"][0]; if(p.version!=="0.6.0-rc.2") process.exit(1);console.log(p.installPath)')"
+          echo "CLAUDE_SYW_INSTALLED=$installed" >> "$GITHUB_ENV"
+          claude plugin test "$installed"
+      - name: Invoke the installed Claude /sources command in a real terminal
+        if: always() && env.CLAUDE_SYW_INSTALLED != ''
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-parity
+        run: |
+          python -m pip install -q pexpect
+          python scripts/test/qa-claude-pane.py
+      - name: Ask the installed Mac adapter to open an original Markdown file
+        if: always() && runner.os == 'macOS' && env.CLAUDE_SYW_INSTALLED != ''
+        run: |
+          export SYW_REQUEST="$(node -e 'console.log(JSON.stringify({kind:"text",path:require("node:path").resolve("demo/notes.md"),quote:"We have attendance records for all 160 schools",show:true}))')"
+          result="$(/usr/bin/osascript -l JavaScript "$CLAUDE_SYW_INSTALLED/scripts/show.js")"
+          printf '%s\n' "$result"
+          node -e 'const r=JSON.parse(process.argv[1]);if(!r.found||r.page!==7||!r.raised) process.exit(1)' "$result"
+      - name: Install Codex plugin from actual GitHub ZIP and test MCP and the panel
+        if: always()
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-parity
+        run: |
+          mkdir -p "$CODEX_HOME" "$RUNNER_TEMP/codex-distribution"
+          curl --fail --location --retry 3 https://github.com/emilmsh/show-your-work/releases/download/v0.6.0-rc.2/show-your-work-codex-windows.zip -o "$RUNNER_TEMP/syw.zip"
+          unzip -q "$RUNNER_TEMP/syw.zip" -d "$RUNNER_TEMP/codex-distribution"
+          codex plugin marketplace add "$RUNNER_TEMP/codex-distribution/show-your-work-codex-windows" --json
+          codex plugin add show-your-work@show-your-work-local --json
+          codex plugin list --json > "$RUNNER_TEMP/list.json"
+          node -e 'const p=require(process.argv[1]).installed[0];if(!p.enabled||p.version!=="0.6.0-rc.2")process.exit(1)' "$RUNNER_TEMP/list.json"
+          codex mcp list --json > "$RUNNER_TEMP/mcp.json"
+          root="$(node -p 'require(process.argv[1])[0].transport.env.PLUGIN_ROOT + "/demo"' "$RUNNER_TEMP/mcp.json")"
+          node scripts/test/qa-codex-panel.mjs "$(command -v codex)" "$CODEX_HOME" "$root" test
