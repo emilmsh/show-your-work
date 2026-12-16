@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+if [ "$(uname)" = Linux ]; then
+  "$QA_PDF_EXE" --no-sandbox --disable-gpu >"$RUNNER_TEMP/reader.log" 2>&1 &
+  export QA_EDITOR_RECORD="$RUNNER_TEMP/code-arguments"
+  mkdir "$RUNNER_TEMP/fake-editor"
+  printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" > "$QA_EDITOR_RECORD"' > "$RUNNER_TEMP/fake-editor/code"
+  chmod +x "$RUNNER_TEMP/fake-editor/code"
+  export PATH="$RUNNER_TEMP/fake-editor:$PATH"
+else
+  "$QA_PDF_EXE" >"$RUNNER_TEMP/reader.log" 2>&1 &
+fi
+reader=$!
+trap 'kill "$reader" 2>/dev/null || true' EXIT
+for step in $(seq 1 20); do
+  if find "$QA_PDF_DATA" -iname '*token*' | grep -q .; then break; fi
+  sleep 1
+done
+if ! node scripts/test/qa-codex-openers.mjs "$(command -v codex)" "$CODEX_HOME" "$QA_SOURCE_ROOT" openings; then
+  tail -40 "$RUNNER_TEMP/reader.log"
+  exit 1
+fi
