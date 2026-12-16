@@ -7,6 +7,7 @@ test('the installed Claude PDF route issues the Linux viewer request', async ($,
   on('command.register', () => ({value:{command:'sources'}}))
   on('tool.register', () => ({value:{tool:'mcp__show-your-work__show_source'}}))
   on('tool.call', () => ({result:'ok'}))
+  on('ui.open', () => ({value:{isPlaced:true}}))
   on('ui.toast', () => ({value:undefined}))
   on('session.machine', () => ({
     value: { sysname: 'Linux', release: '6', machine: 'x86_64', packageManagers: [], runtimes: [] },

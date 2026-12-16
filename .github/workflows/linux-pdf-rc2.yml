@@ -48,3 +48,18 @@ jobs:
           export QA_PDF_PATH="$PWD/demo/appendix.pdf"
           cp scripts/test/qa-linux-reader.sh "$RUNNER_TEMP/"
           xvfb-run -a bash "$RUNNER_TEMP/qa-linux-reader.sh"
+
+      - name: Retry the released Codex source opening with the Linux PDF reader installed
+        if: always() && env.QA_PDF_EXE != ''
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-with-reader
+        run: |
+          npm install --global @openai/codex@0.157.1
+          mkdir -p "$CODEX_HOME" "$RUNNER_TEMP/codex-distribution"
+          curl --fail --location --retry 3 https://github.com/emilmsh/show-your-work/releases/download/v0.6.0-rc.2/show-your-work-codex-windows.zip -o "$RUNNER_TEMP/syw.zip"
+          unzip -q "$RUNNER_TEMP/syw.zip" -d "$RUNNER_TEMP/codex-distribution"
+          codex plugin marketplace add "$RUNNER_TEMP/codex-distribution/show-your-work-codex-windows" --json
+          codex plugin add show-your-work@show-your-work-local --json
+          codex mcp list --json > "$RUNNER_TEMP/mcp.json"
+          root="$(node -p 'require(process.argv[1])[0].transport.env.PLUGIN_ROOT + "/demo"' "$RUNNER_TEMP/mcp.json")"
+          node scripts/test/qa-codex-panel.mjs "$(command -v codex)" "$CODEX_HOME" "$root" test
