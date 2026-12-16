@@ -2,6 +2,12 @@ import { expect, test } from 'claude-code/testing'
 import { fixture } from './qa-linux-data'
 
 test('the installed Claude PDF route issues the Linux viewer request', async ($, on) => {
+  on('session.start', (_, e) => ({cwd:e.cwd}))
+  on('session.messages', () => ({value:[] as never}))
+  on('command.register', () => ({value:{command:'sources'}}))
+  on('tool.register', () => ({value:{tool:'mcp__show-your-work__show_source'}}))
+  on('tool.call', () => ({result:'ok'}))
+  on('ui.toast', () => ({value:undefined}))
   on('session.machine', () => ({
     value: { sysname: 'Linux', release: '6', machine: 'x86_64', packageManagers: [], runtimes: [] },
   }))
@@ -20,7 +26,7 @@ test('the installed Claude PDF route issues the Linux viewer request', async ($,
     expect(args.quote).toBe('School and year fixed effects are included in every specification.')
     return {value:{exitCode:0,stdout:fixture.stdout,stderr:'',isStdoutTruncated:false,isStderrTruncated:false}}
   })
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const reply = await $.tool.run({
     tool:'mcp__show-your-work__show_source',source:fixture.path,page:1,
     quote:'School and year fixed effects are included in every specification.',
