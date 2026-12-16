@@ -8,7 +8,7 @@
 #   HTML files, web pages     shown in the default browser, by a text fragment
 #
 # The request is JSON in the environment (SYW_REQUEST):
-#   { kind, path, quote, cell, show }      or      { kind: "raise", process }
+#   { kind, path, quote, cell, show, editor }   or   { kind: "raise", process }
 # The answer is ONE line of JSON on standard output: { found, page, ... } or
 # { error }. Nothing else may be written there - a method that returns a
 # value must be cast to [void], or its "True" becomes part of the answer.
@@ -380,6 +380,7 @@ function Show-Text {
   $text = ReadText $req.path
   $pattern = Pattern $req.quote
   $mt = [regex]::Match($text, $pattern)
+  $rawMatch = $mt.Success
   if (-not $mt.Success -and @('.md', '.markdown', '.qmd', '.rmd') -contains [IO.Path]::GetExtension($req.path).ToLower()) {
     # Markdown is quoted as it READS: without the marks for bold, italics and
     # code, and a link by its words. Tried only when the words as written are
@@ -392,24 +393,99 @@ function Show-Text {
   $res = @{ found = $mt.Success }
   if ($mt.Success) { $res.page = ($text.Substring(0, $mt.Index) -split "`n").Count }
   if (-not $show) { return $res }
-  # A code file goes to VS Code when it is installed: it takes a line and a
-  # column on its command line, which Notepad does not. The cursor lands at
-  # the first word; VS Code's command line cannot select a range.
+  # Auto preserves the plugin's original choice. The desktop window can
+  # override it for a file extension through its own trusted UI.
   $prose = @('.md', '.markdown', '.txt', '.text', '.log')
-  $code = Get-Command code -ErrorAction SilentlyContinue
-  if ($code -and ($prose -notcontains [IO.Path]::GetExtension($req.path).ToLower())) {
+  $editor = $req.editor
+  if (-not $editor -or $editor -eq 'auto') {
+    $editor = 'notepad'
+    if (($prose -notcontains [IO.Path]::GetExtension($req.path).ToLower()) -and
+        (Get-Command code -ErrorAction SilentlyContinue)) { $editor = 'code' }
+  }
+  if ($editor -eq 'typora') {
+    try {
+      $cli = (Get-Command typora.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+      $exe = (Get-Command Typora.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+      if (-not $exe) {
+        $appPaths = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\Typora.exe',
+          'HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\Typora.exe')
+        $registered = foreach ($key in $appPaths) {
+          $entry = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+          if ($entry) { $entry.'(default)' }
+        }
+        $exe = @("$env:ProgramFiles\Typora\Typora.exe", "${env:ProgramFiles(x86)}\Typora\Typora.exe",
+          "$env:LOCALAPPDATA\Programs\Typora\Typora.exe") + @($registered) |
+          Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+      }
+      if (-not $cli -and $exe) {
+        $candidate = Join-Path (Split-Path $exe) 'typora.cmd'
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $cli = $candidate }
+      }
+      if ($cli -and ($mt.Success -or -not $exe)) {
+        $cliArgs = 'open'
+        if ($mt.Success) {
+          $col = 1
+          # A Markdown match with formatting removed has a reliable line,
+          # but its column need not match the original Markdown source.
+          if ($rawMatch -and $mt.Index -gt 0) { $col = $mt.Index - $text.LastIndexOf("`n", $mt.Index - 1) }
+          $cliArgs += " --line $($res.page) --column $col"
+        }
+        $info = New-Object Diagnostics.ProcessStartInfo
+        $info.FileName = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+        # Expand paths once inside quotes, even if they contain shell metacharacters.
+        $info.Arguments = '/d /v:off /s /c ""%SYW_TYPORA_CLI%" ' + $cliArgs + ' "%SYW_TYPORA_FILE%" >nul 2>&1"'
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.EnvironmentVariables['SYW_TYPORA_CLI'] = $cli
+        $info.EnvironmentVariables['SYW_TYPORA_FILE'] = $req.path
+        $process = [Diagnostics.Process]::Start($info)
+        try {
+          if (-not $process.WaitForExit(3000) -or $process.ExitCode -eq 0) {
+            $res.editor = 'typora'
+            $res.fileOnly = -not $mt.Success
+            return $res
+          }
+        } finally { $process.Dispose() }
+      }
+      if (-not $exe) { throw 'Typora could not open the file' }
+      Start-Process -FilePath $exe -ArgumentList ('"' + $req.path + '"')
+      $res.editor = 'typora'
+      $res.fileOnly = $true
+    } catch { $res.openError = $_.Exception.Message.Trim() }
+    return $res
+  }
+  if ($editor -eq 'rstudio') {
+    try {
+      $exe = @("$env:ProgramFiles\RStudio\rstudio.exe", "$env:ProgramFiles\RStudio\bin\rstudio.exe") |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+      if (-not $exe) { throw 'RStudio executable not found' }
+      Start-Process -FilePath $exe -ArgumentList ('"' + $req.path + '"')
+      $res.editor = 'rstudio'
+      $res.fileOnly = $true
+    } catch { $res.openError = $_.Exception.Message.Trim() }
+    return $res
+  }
+  if ($editor -in @('code', 'positron')) {
     $line = 1; $col = 1
-    if ($mt.Success) { $line = $res.page; $col = $mt.Index - ($text.LastIndexOf("`n", [Math]::Max($mt.Index - 1, 0)) + 1) + 1 }
+    if ($mt.Success) {
+      $line = $res.page
+      if ($mt.Index -gt 0) { $col = $mt.Index - $text.LastIndexOf("`n", $mt.Index - 1) }
+    }
     # The program itself, not the "code" command beside it: the command is a
     # script that stays until VS Code has answered, and whoever reads this
     # script's output waits with it (measured: 42 s, and over two minutes
     # through a pipe; the program itself returns in 0.2 s)
-    $exe = Join-Path (Split-Path (Split-Path $code.Source)) 'Code.exe'
-    if (-not (Test-Path $exe)) { $exe = $code.Source }
-    Start-Process -FilePath $exe -ArgumentList '-g', ('"' + $req.path + ':' + $line + ':' + $col + '"')
-    $res.editor = 'code'
-    for ($i = 0; $i -lt 25; $i++) { Start-Sleep -Milliseconds 200; if (Get-Process Code -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) { break } }
-    $res.raised = Raise $null 'Code'
+    try {
+      $launcher = Get-Command $editor -CommandType Application -ErrorAction Stop | Select-Object -First 1
+      $exe = if ([IO.Path]::GetExtension($launcher.Source) -eq '.exe') { $launcher.Source }
+        else { Join-Path (Split-Path (Split-Path $launcher.Source)) "$editor.exe" }
+      $argument = '"' + $req.path + '"'
+      if ($mt.Success) { $argument = @('-g', ('"' + $req.path + ':' + $line + ':' + $col + '"')) }
+      Start-Process -FilePath $exe -ArgumentList $argument
+      $res.editor = $editor
+      for ($i = 0; $i -lt 25; $i++) { Start-Sleep -Milliseconds 200; if (Get-Process $editor -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) { break } }
+      $res.raised = Raise $null $editor
+    } catch { $res.openError = $_.Exception.Message.Trim() }
     return $res
   }
   $name = [IO.Path]::GetFileName($req.path)

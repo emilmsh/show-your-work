@@ -4,12 +4,12 @@
 
 <h1 align="center">Show your work</h1>
 
-<p align="center"><strong>Claude's sources, one press away.</strong></p>
+<p align="center"><strong>Go straight from an AI claim to the words or cells behind it.</strong></p>
 
 <p align="center">
-A plugin for Claude Code that makes Claude show exactly where each claim comes
-from. Every source Claude cites becomes a link in its answer. Press it and the
-file opens in its own program, at the cited words.
+Show your work helps you check an AI answer against the original source.
+The Claude Code plugin turns each citation into a link. Press it to open
+the file in its own program at the quoted passage or cell.
 </p>
 
 <p align="center">
@@ -17,6 +17,27 @@ file opens in its own program, at the cited words.
 </p>
 
 <p align="center"><sub>An illustration, drawn from the demo files in <code>demo/</code>. The windows are simplified.</sub></p>
+
+**Using another agent?** A [Windows prototype](desktop/README.md) pairs numbered
+citations with a Sources page over MCP. Search, filter, sort and group
+citations in the page and choose an editor per text or code extension.
+PDF citations can show the cited passage
+in PDF Scholar. Typora can jump to the cited Markdown line when its
+command-line launcher is available. It is an experiment for
+developers. The instructions below cover the released Claude Code plugin.
+
+**Windows preview.** Show your work also runs in Codex mode in ChatGPT
+Desktop, with live source cards and direct citation links. The preview
+requires no tray app. See the [GitHub prerelease](https://github.com/emilmsh/show-your-work/releases/tag/v0.6.0-rc.1)
+for Windows installation instructions for both clients.
+
+## Open the source panel
+
+- In Claude Code, run `/sources`.
+- In Codex mode in ChatGPT Desktop, type `$kilder`, select the **kilder**
+  skill from the suggestions and send it. With the skill installed and Show
+  your work connected, it opens the source panel for the current conversation.
+  See the [Codex setup](desktop/README.md#open-the-source-panel-in-codex).
 
 ## Install
 

@@ -1,4 +1,14 @@
-# Show your work — a Claude Code plugin
+# Show your work — shared instructions for Claude Code and Codex
+
+Read [the product contract and handoff](docs/PRODUCT.md) before making
+changes. Keep its current state and next step accurate across agent switches.
+Update README claims in the same change as user-visible behavior. Separate
+released functionality from experiments. Keep AGENTS.md a pointer only.
+
+The released product is a Claude Code plugin. The Windows MCP prototype
+in `desktop/` has [its own setup and tests](desktop/README.md). Never make
+the released plugin depend on a running desktop process during this experiment.
+The platform and release rules below apply to the released plugin.
 
 Claude cites a source through one tool, the plugin looks the words up in the
 file, and the citation becomes a link in the answer that opens the source at
