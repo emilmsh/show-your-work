@@ -8,8 +8,8 @@
 
 <p align="center">
 Show your work helps you check an AI answer against the original source.
-The Claude Code plugin turns each citation into a link. Press it to open
-the file in its own program at the quoted passage or cell.
+In Claude Code and Codex, each verified citation points to its original
+source. Follow the link to the passage or cell where the platform supports it.
 </p>
 
 <p align="center">
@@ -18,18 +18,9 @@ the file in its own program at the quoted passage or cell.
 
 <p align="center"><sub>An illustration, drawn from the demo files in <code>demo/</code>. The windows are simplified.</sub></p>
 
-**Using another agent?** A [Windows prototype](desktop/README.md) pairs numbered
-citations with a Sources page over MCP. Search, filter, sort and group
-citations in the page and choose an editor per text or code extension.
-PDF citations can show the cited passage
-in PDF Scholar. Typora can jump to the cited Markdown line when its
-command-line launcher is available. It is an experiment for
-developers. The instructions below cover the released Claude Code plugin.
-
-**Windows preview.** Show your work also runs in Codex mode in ChatGPT
-Desktop, with live source cards and direct citation links. The preview
-requires no tray app. See the [GitHub prerelease](https://github.com/emilmsh/show-your-work/releases/tag/v0.6.0-rc.2)
-for Windows installation instructions for both clients.
+**Using Codex mode in ChatGPT Desktop?** Install the [Codex package](desktop/README.md#install-in-codex).
+Its live Sources panel keeps the chat's citations, with search, filters, sorting,
+grouping and editor settings. Both host integrations run without a tray app.
 
 ## Open the source panel
 
@@ -216,6 +207,8 @@ at:
 
 ## Which systems
 
+The table below covers Claude Code. The [Codex platform notes](desktop/README.md#which-systems) describe the available Codex routes.
+
 The same tool, the same links and the same pane everywhere. What differs is
 what each system lets a program be asked to do.
 
@@ -229,7 +222,7 @@ what each system lets a program be asked to do.
 | Code | Line and column, in VS Code | The same | Not shown |
 | HTML and web | Words marked by the browser | The same | Not shown |
 
-- **macOS is new in 0.4.0, and not yet tried with Office.** Reading the
+- **macOS Office verification is pending.** Reading the
   files, text, HTML and the web are checked on a Mac. What asks Word, Excel
   and PowerPoint (a Word page, an Excel cell, opening any of them at the
   words) was written against their scripting dictionaries and has not run
@@ -249,7 +242,7 @@ what each system lets a program be asked to do.
 ## What you need
 
 - Claude Code 2.1.330 or later, in the terminal or in the Code tab of the
-  desktop app, on Windows 10 or 11 or on macOS.
+  desktop app. See the platform table for the supported source types.
 - The programs for the sources you use: Office for Word, Excel and PowerPoint
   files, VS Code for code files (without it they open in Notepad on Windows
   and in the default text editor on a Mac).

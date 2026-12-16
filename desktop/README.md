@@ -14,6 +14,32 @@ node desktop/server.mjs --demo
 The demo prints a Sources URL. Click the location on a card to open the
 original file at the evidence. Stop the demo with Ctrl+C.
 
+## Install in Codex
+
+Download `show-your-work-codex.zip` from the [GitHub releases](https://github.com/emilmsh/show-your-work/releases)
+and extract it to a directory you can keep. Node.js 24 or later must be on PATH.
+Point Codex to the extracted marketplace directory that contains
+`.agents/plugins/marketplace.json`.
+
+```text
+codex plugin marketplace add "<path-to-extracted-show-your-work-codex>"
+codex plugin add show-your-work@show-your-work-local
+```
+
+Start a new session in Codex mode. Type `$kilder`, select the **kilder** skill,
+and send it to open your current chat's panel. Existing users of the standalone
+MCP setup can use the packaged plugin in a fresh profile first to keep the two
+registrations distinct.
+
+## Which systems
+
+- **Windows:** PDF Scholar and the native Office and text or code adapters.
+- **macOS:** PDF Scholar, text and code. Office routes are available through
+  Apple Events, with navigation in licensed Office still awaiting verification.
+- **Linux:** PDF Scholar, text and code. LibreOffice navigation is being
+  evaluated separately. VS Code can jump to the cited line. The system's
+  default app can open the original file when a line jump is unavailable.
+
 ## Local stdio MCP
 
 To build a local Codex marketplace containing the MCP server and `$kilder`

@@ -35,6 +35,21 @@ only when asked to open it immediately. The tool owns numbering.
   into a named link. A plain client leaves the number visible for the window.
   Model output must never determine a shell command or a protocol URL.
 
+## Release candidate · 0.6.0
+
+The two clients have a native entry point and share the source-opening
+programs where possible. Claude Code uses `/sources` and Codex uses
+`$kilder`. The Codex build is distributed as a local marketplace ZIP for
+Windows, macOS and Linux.
+
+Verified on Windows, Intel macOS and Ubuntu 24.04: packaged plugin load,
+local source panel, and a PDF Scholar passage displayed in the original PDF.
+The macOS and Ubuntu tests retained logs and screenshots. Linux text
+navigation was also checked by recording the requested VS Code line.
+Licensed Office automation on macOS remains unverified. The LibreOffice
+probe selected a Writer quote, a Calc cell and an Impress slide, without a
+released plugin route to it.
+
 ## Handoff · 2026-12-14
 
 | Surface | Current behavior | Evidence and gaps |
