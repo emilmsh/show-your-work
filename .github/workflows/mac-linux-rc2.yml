@@ -1,7 +1,7 @@
 name: mac-linux-rc2
 on:
   push:
-    branches: [qa/mac-linux-rc2]
+    branches: [qa/mac-intel-rc2]
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-24.04]
+        os: [macos-15-intel]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
