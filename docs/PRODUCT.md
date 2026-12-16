@@ -97,6 +97,12 @@ For every adapter, test the same source, claim, marker, location and failure
 cases. Record what was verified in the actual host separately from simulated
 tests. Update this table, the relevant tests and public copy when behavior changes.
 
+**Windows Word lookup.** A closed document is verified read-only in a Word
+instance owned by the lookup. An open document is found by path in the
+Running Object Table where possible, so unsaved changes stay visible to
+the verifier. Word completes pagination before the citation page is read.
+The release candidate passed the fixture's 11 marked passages, six
+overlapping lookups and selection of unsaved words in an open Word document.
 **Mac and Linux routing.** Keep citation links, response excerpts and verification
 results independent of the desktop shell. Reuse the Claude Code Mac adapter
 for Word, Excel, PowerPoint, VS Code and the browser, and verify Office on a

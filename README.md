@@ -28,7 +28,7 @@ developers. The instructions below cover the released Claude Code plugin.
 
 **Windows preview.** Show your work also runs in Codex mode in ChatGPT
 Desktop, with live source cards and direct citation links. The preview
-requires no tray app. See the [GitHub prerelease](https://github.com/emilmsh/show-your-work/releases/tag/v0.6.0-rc.1)
+requires no tray app. See the [GitHub prerelease](https://github.com/emilmsh/show-your-work/releases/tag/v0.6.0-rc.2)
 for Windows installation instructions for both clients.
 
 ## Open the source panel

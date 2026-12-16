@@ -39,7 +39,8 @@ public static class SywWin {
   // Every file some program has open and has said so: { name, object }.
   // GetActiveObject answers for ONE instance of a program, and not always
   // the one on screen; this finds the file in whichever instance holds it.
-  public static List<object[]> OpenFiles() {
+  public static List<object[]> OpenFiles() { return OpenFiles(null); }
+  public static List<object[]> OpenFiles(string path) {
     var found = new List<object[]>();
     IRunningObjectTable rot; IBindCtx ctx; IEnumMoniker all;
     if (GetRunningObjectTable(0, out rot) != 0 || CreateBindCtx(0, out ctx) != 0) return found;
@@ -49,7 +50,7 @@ public static class SywWin {
       try {
         string name; object o;
         one[0].GetDisplayName(ctx, null, out name);
-        if (name == null || name.StartsWith("!")) continue;
+        if (name == null || name.StartsWith("!") || (path != null && !String.Equals(name, path, StringComparison.OrdinalIgnoreCase))) continue;
         if (rot.GetObject(one[0], out o) == 0 && o != null) found.Add(new object[] { name, o });
       } catch { }
     }
@@ -114,78 +115,118 @@ function Pattern([string]$q) {
   $parts -join '[\s\u00a0\u202f\x01\x02\x07\x0b\x13-\x15]+'
 }
 
+# Word can leave a shutting-down COM instance in the Running Object Table.
+# Use a visible instance for already-open documents and for opening sources
+# on screen. An unseen check of a closed file owns its own Word instance.
 function Show-Word {
-  $a = App 'Word.Application'; $app = $a.app
-  $doc = $null
-  foreach ($d in $app.Documents) { if ($d.FullName -eq $req.path) { $doc = $d } }
-  $opened = $doc -eq $null
-  if ($opened) {
-    if ($show) { $doc = $app.Documents.Open($req.path); if (-not $app.Visible) { $app.Visible = $true } }
-    else { $m = [Type]::Missing; $doc = $app.Documents.Open($req.path, $false, $true, $false, $m, $m, $m, $m, $m, $m, $m, $false) }
-  }
-  # A document can be open with NO window on screen: one that was opened out
-  # of sight to check a quote and never closed (the check was stopped half
-  # way), or one another program holds. Shown means seen - measured: a press
-  # "worked", the answer said so, and nothing came up.
-  if ($show) {
-    if (-not $app.Visible) { $app.Visible = $true }
-    foreach ($w in $doc.Windows) { if (-not $w.Visible) { $w.Visible = $true } }
-  }
-  # The body first, then the footnotes and the endnotes: each is a text of its
-  # own in Word (a "story"), with places of its own
-  $story = $null; $mt = [regex]::Match('', 'x')
-  foreach ($kind in 1, 2, 3) {
-    if (-not $mt.Success) {
-      try { $story = $doc.StoryRanges.Item($kind); $mt = [regex]::Match([string]$story.Text, (Pattern $req.quote)) } catch { }
+  $app = $null; $doc = $null; $own = $false; $opened = $false; $visible = $false
+  try {
+    try {
+      foreach ($f in [SywWin]::OpenFiles($req.path)) {
+        $candidate = $f[1].Application
+        if ($candidate.Name -eq 'Microsoft Word' -and $candidate.Visible) {
+          $doc = $f[1]; $app = $candidate
+          break
+        }
+      }
+      if (-not $app) {
+        $active = [Runtime.InteropServices.Marshal]::GetActiveObject('Word.Application')
+        if ($active.Visible) {
+          foreach ($d in $active.Documents) {
+            if ($d.FullName -eq $req.path) { $doc = $d; break }
+          }
+          if ($doc -or $show) { $app = $active }
+        }
+      }
+    } catch {
+      # Word is absent, shutting down, or temporarily rejecting automation.
+      $code = $_.Exception.GetBaseException().HResult
+      if ($code -notin @(-2147221021, -2147417848, -2147418111, -2147417846, -2147023174, -2147023170)) { throw }
+      $doc = $null
     }
-  }
-  $res = @{ found = $mt.Success; wasOpen = -not $opened }
-  if ($mt.Success) {
-    $base = $story.Start; $last = $story.End
-    $span = { param([int]$a, [int]$b) $r = $story.Duplicate; $r.SetRange($a, $b); $r }
-    # WHERE in the document the words are. A place in .Text is not a place in
-    # the document: a field's code (every entry of a table of contents, every
-    # cross-reference, link and citation), a table cell's end and more take
-    # room in the document and none, or another amount, in its text. Counted
-    # by hand the place came out pages too early in any real report (measured
-    # 2026-11-26: a quote on page 25 answered as page 19, and the press went
-    # to other words). So the place is ASKED for: the text in front of a
-    # position only grows with the position, and the position with exactly
-    # the match's text in front of it is searched out.
-    $before = { param([int]$p) if ($p -le $base) { 0 } else { ([string](& $span $base $p).Text).Length } }
-    $lo = $base; $hi = $last
-    while ($lo -lt $hi) {
-      $mid = [int][Math]::Ceiling(($lo + $hi) / 2)
-      if ((& $before $mid) -le $mt.Index) { $lo = $mid } else { $hi = $mid - 1 }
+    if (-not $app) {
+      $app = New-Object -ComObject Word.Application
+      $own = $true
     }
-    $from = $lo
-    # The end, from there: the shortest stretch that holds all the words
-    $lo = $from + 1; $hi = [Math]::Min($last, $from + 2 * $mt.Length + 2000)
-    while ($lo -lt $hi) {
-      $mid = [int][Math]::Floor(($lo + $hi) / 2)
-      if (([string](& $span $from $mid).Text).Length -ge $mt.Length) { $hi = $mid } else { $lo = $mid + 1 }
+    $opened = $null -eq $doc
+    if ($opened) {
+      if ($show) { $doc = $app.Documents.Open($req.path) }
+      else { $m = [Type]::Missing; $doc = $app.Documents.Open($req.path, $false, $true, $false, $m, $m, $m, $m, $m, $m, $m, $false) }
     }
-    $rng = & $span $from $lo
-    # Said only when it holds: the words at the place are the words found
-    $res.exact = ([string]$rng.Text) -eq $mt.Value
-    if (-not $res.exact) {
-      # Not pinned down that way: Word's own search, on the words' opening
-      # (it takes 255 characters at most, and no line break). Failing that
-      # too the place is left UNSAID - no page, nothing selected - which is
-      # better than the wrong one.
-      $res.at = ([string]$rng.Text)
-      $head = ([regex]::Split($mt.Value, '[\x01\x02\x07\x0b\r\n\x13-\x15]')[0])
-      $head = $head.Substring(0, [Math]::Min(60, $head.Length))
+    # Word may have made a window without making it visible.
+    if ($show) {
+      if (-not $app.Visible) { $app.Visible = $true }
+      $visible = $true
+      foreach ($w in $doc.Windows) { if (-not $w.Visible) { $w.Visible = $true } }
+    }
+    $pattern = Pattern $req.quote
+    # Match the body first, then footnotes and endnotes. Ask for those
+    # stories directly: enumerating StoryRanges can stall in Word.
+    $mt = [regex]::Match('', 'x')
+    foreach ($kind in 1, 2, 3) {
+      if ($kind -eq 2 -and $doc.Footnotes.Count -eq 0) { continue }
+      if ($kind -eq 3 -and $doc.Endnotes.Count -eq 0) { continue }
+      $story = $doc.StoryRanges.Item($kind)
+      if ($null -eq $story) { throw 'Word returned no range for an existing story.' }
+      $mt = [regex]::Match([string]$story.Text, $pattern)
+      if ($mt.Success) { break }
+    }
+    $res = @{ found = $mt.Success; wasOpen = -not $opened }
+    if ($mt.Success) {
+      $base = $story.Start; $last = $story.End
       $rng = $story.Duplicate
-      if ($head.Length -lt 8 -or -not $rng.Find.Execute($head, $true)) { $rng = $null }
+      if ($null -eq $rng) { throw 'Word returned no range for the passage.' }
+      $length = { param([int]$a, [int]$b) $rng.SetRange($a, $b); ([string]$rng.Text).Length }
+      # WHERE in the document the words are. A place in .Text is not a place in
+      # the document: a field's code (every entry of a table of contents, every
+      # cross-reference, link and citation), a table cell's end and more take
+      # room in the document and none, or another amount, in its text. Counted
+      # by hand the place came out pages too early in any real report (measured
+      # 2026-11-26: a quote on page 25 answered as page 19, and the press went
+      # to other words). So the place is ASKED for: the text in front of a
+      # position only grows with the position, and the position with exactly
+      # the match's text in front of it is searched out.
+      $before = { param([int]$p) if ($p -le $base) { 0 } else { (& $length $base $p) } }
+      $lo = $base; $hi = $last
+      while ($lo -lt $hi) {
+        $mid = [int][Math]::Ceiling(($lo + $hi) / 2)
+        if ((& $before $mid) -le $mt.Index) { $lo = $mid } else { $hi = $mid - 1 }
+      }
+      $from = $lo
+      # The end, from there: the shortest stretch that holds all the words
+      $lo = $from + 1; $hi = [Math]::Min($last, $from + 2 * $mt.Length + 2000)
+      while ($lo -lt $hi) {
+        $mid = [int][Math]::Floor(($lo + $hi) / 2)
+        if ((& $length $from $mid) -ge $mt.Length) { $hi = $mid } else { $lo = $mid + 1 }
+      }
+      $rng.SetRange($from, $lo)
+      # Said only when it holds: the words at the place are the words found
+      $res.exact = ([string]$rng.Text) -eq $mt.Value
+      if (-not $res.exact) {
+        # Not pinned down that way: Word's own search, on the words' opening
+        # (it takes 255 characters at most, and no line break). Failing that
+        # too the place is left UNSAID - no page, nothing selected - which is
+        # better than the wrong one.
+        $res.at = ([string]$rng.Text)
+        $head = ([regex]::Split($mt.Value, '[\x01\x02\x07\x0b\r\n\x13-\x15]')[0])
+        $head = $head.Substring(0, [Math]::Min(60, $head.Length))
+        $rng = $story.Duplicate
+        if ($head.Length -lt 8 -or -not $rng.Find.Execute($head, $true)) { $rng = $null }
+      }
+      if ($rng) {
+        # A newly opened document can still be laid out in the background.
+        [void]$doc.Repaginate()
+        $res.page = $rng.Information(3)
+      }
+      if ($show -and -not $rng) { $doc.Activate() }
+      elseif ($show) { $doc.Activate(); [void]$rng.Select(); $app.ActiveWindow.ScrollIntoView($rng, $true) }
     }
-    if ($rng) { $res.page = $rng.Information(3) }
-    if ($show -and -not $rng) { $doc.Activate() }
-    elseif ($show) { $doc.Activate(); [void]$rng.Select(); $app.ActiveWindow.ScrollIntoView($rng, $true) }
+    if ($show) { $res.raised = Raise $app.ActiveWindow.Hwnd 'WINWORD' }
+    $res
+  } finally {
+    if ($opened -and $doc -and -not $show) { try { $doc.Close([ref]0) } catch { } }
+    if ($own -and -not $visible) { try { $app.Quit([ref]0) } catch { } }
   }
-  if ($show) { $res.raised = Raise $app.ActiveWindow.Hwnd 'WINWORD' }
-  elseif ($opened) { $doc.Close(0); if ($a.own) { $app.Quit() } }
-  $res
 }
 
 function Show-PowerPoint {
