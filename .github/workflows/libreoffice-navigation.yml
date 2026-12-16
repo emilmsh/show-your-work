@@ -1,0 +1,26 @@
+name: libreoffice-navigation
+on:
+  push:
+    branches: [qa/libreoffice-navigation]
+permissions:
+  contents: read
+jobs:
+  selection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LibreOffice and its Ubuntu UNO bindings
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -q -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress python3-uno
+      - name: Open and select fixtures through a private local pipe
+        run: |
+          export QA_UNO_PIPE="syw_$GITHUB_RUN_ID"
+          Xvfb :97 -screen 0 1280x900x24 >"$RUNNER_TEMP/xvfb.log" 2>&1 &
+          xvfb=$!
+          export DISPLAY=:97
+          soffice "-env:UserInstallation=file://$RUNNER_TEMP/lo" --norestore --nodefault "--accept=pipe,name=$QA_UNO_PIPE;urp;StarOffice.ServiceManager" &
+          lo=$!
+          trap 'kill "$lo" "$xvfb" 2>/dev/null || true' EXIT
+          /usr/bin/python3 scripts/test/qa-libreoffice-navigation.py
