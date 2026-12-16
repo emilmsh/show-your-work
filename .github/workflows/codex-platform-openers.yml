@@ -1,7 +1,7 @@
-name: observe-source-tests
+name: release-arm64-capture
 on:
   push:
-    branches: [qa/observe-source-tests]
+    branches: [qa/release-arm64-capture]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04]
+        os: [macos-26]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p "$CODEX_HOME"
           npm install --global @openai/codex@0.157.1
-          node desktop/package-codex.mjs "$RUNNER_TEMP/candidate" 0.6.0-qa.1
+          node desktop/package-codex.mjs "$RUNNER_TEMP/candidate" 0.6.0
           codex plugin marketplace add "$RUNNER_TEMP/candidate" --json
           codex plugin add show-your-work@show-your-work-local --json
           codex mcp list --json > "$RUNNER_TEMP/mcp.json"
@@ -40,7 +40,7 @@ jobs:
       - name: Install the published PDF Scholar Mac build
         if: runner.os == 'macOS'
         run: |
-          curl --fail --location --retry 3 https://github.com/emilmsh/pdf-scholar/releases/download/v0.93.1/PDF-Scholar-0.93.1-x64.dmg -o "$RUNNER_TEMP/pdf.dmg"
+          curl --fail --location --retry 3 https://github.com/emilmsh/pdf-scholar/releases/download/v0.93.1/PDF-Scholar-0.93.1-arm64.dmg -o "$RUNNER_TEMP/pdf.dmg"
           mkdir "$RUNNER_TEMP/reader-mount" "$RUNNER_TEMP/reader"
           hdiutil attach "$RUNNER_TEMP/pdf.dmg" -nobrowse -mountpoint "$RUNNER_TEMP/reader-mount"
           app="$(find "$RUNNER_TEMP/reader-mount" -maxdepth 1 -name '*.app' -print -quit)"
