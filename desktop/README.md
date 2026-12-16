@@ -16,8 +16,9 @@ original file at the evidence. Stop the demo with Ctrl+C.
 
 ## Install in Codex
 
-Download `show-your-work-codex.zip` from the [GitHub releases](https://github.com/emilmsh/show-your-work/releases)
-and extract it to a directory you can keep. Node.js 24 or later must be on PATH.
+Download the ZIP for your platform from the [GitHub releases](https://github.com/emilmsh/show-your-work/releases)
+and extract it to a directory you can keep. Use `show-your-work-codex.zip` on
+Windows and macOS and `show-your-work-codex-linux.zip` on Linux. Node.js 24 or later must be on PATH.
 Point Codex to the extracted marketplace directory that contains
 `.agents/plugins/marketplace.json`.
 
@@ -45,7 +46,9 @@ registrations distinct.
 To build a local Codex marketplace containing the MCP server and `$kilder`
 skill, run `node desktop/package-codex.mjs <new-marketplace-directory> <version>`
 from the repository. Add the output directory as a Codex marketplace and
-install **Show your work**. The package requires Node 24 or later on PATH.
+install **Show your work**. Add `--linux` when building the Linux package so
+Codex can pass through the graphical session. Both packages require Node 24
+or later on PATH.
 
 For a local marketplace update, publish the new build to the same
 marketplace directory with a higher plugin version, then run
@@ -56,7 +59,10 @@ in the Windows upgrade test.
 For ordinary documents, set an absolute source directory via `SYW_ROOT` or
 put `{"root":"C:/path/to/sources"}` in `sources.json` in the installed plugin's
 writable data directory (`PLUGIN_DATA`). This directory is separate from the
-versioned plugin files. Use the same source directory after an upgrade to
+versioned plugin files. For the Linux package, use
+`$XDG_CONFIG_HOME/ShowYourWork/sources.json` (or
+`~/.config/ShowYourWork/sources.json`) or set `SYW_ROOT` in the environment
+before starting Codex. Use the same source directory after an upgrade to
 keep its chat history and link addresses. The bundled demo is the default.
 
 Use this server definition in a client that supports local stdio. Substitute

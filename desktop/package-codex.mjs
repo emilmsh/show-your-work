@@ -2,9 +2,10 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const [destination, version] = process.argv.slice(2)
-if (!destination || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(version || '')) {
-  console.error('Usage: node desktop/package-codex.mjs <new-marketplace-directory> <version>')
+const [destination, version, target, ...extra] = process.argv.slice(2)
+const linux = target === '--linux'
+if (extra.length || (target && !linux) || !destination || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(version || '')) {
+  console.error('Usage: node desktop/package-codex.mjs <new-marketplace-directory> <version> [--linux]')
   process.exit(1)
 }
 
@@ -36,18 +37,30 @@ for (const [from, to] of [
   copyFileSync(join(source, from), target)
 }
 
-put(plugin, 'plugin.json', {
-  $schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+const manifest = {
   name:'show-your-work', version, license:'MIT',
   description:'Open the source behind a claim and browse the sources cited in the current chat.',
   author:{name:'Emil Mathias Strøm Halseth'},
   repository:'https://github.com/emilmsh/show-your-work',
-})
-put(plugin, 'mcp.json', {
-  $schema:'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
-  mcpServers:{'show-your-work':{type:'stdio',command:'node',
-    args:['${PLUGIN_ROOT}/desktop/server.mjs'],cwd:'${PLUGIN_ROOT}'}},
-})
+}
+if (linux) {
+  // Codex's portable stdio schema only accepts fixed environment values.
+  // The compatibility manifest lets Codex pass through the active user's
+  // X11 or Wayland session without writing display addresses into the ZIP.
+  put(plugin, '.codex-plugin/plugin.json', {...manifest,skills:'./skills/',mcpServers:'./.mcp.json'})
+  put(plugin, '.mcp.json', {
+    mcpServers:{'show-your-work':{command:'node',args:['./desktop/server.mjs'],cwd:'.',
+      env_vars:['DISPLAY','XAUTHORITY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS',
+        'XDG_CONFIG_HOME','XDG_DATA_HOME','SYW_ROOT']}},
+  })
+} else {
+  put(plugin, 'plugin.json', {$schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',...manifest})
+  put(plugin, 'mcp.json', {
+    $schema:'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
+    mcpServers:{'show-your-work':{type:'stdio',command:'node',
+      args:['${PLUGIN_ROOT}/desktop/server.mjs'],cwd:'${PLUGIN_ROOT}'}},
+  })
+}
 put(marketplace, '.agents/plugins/marketplace.json', {
   name:'show-your-work-local',
   interface:{displayName:'Show your work'},

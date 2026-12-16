@@ -1,4 +1,5 @@
 import { createInterface } from 'node:readline'
+import { homedir } from 'node:os'
 import { readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { demoRoot, tool } from './session.mjs'
@@ -9,8 +10,11 @@ const linkDemo = process.argv.includes('--link-demo') || process.argv.includes('
 const smoke = process.argv.includes('--smoke')
 const headless = process.argv.includes('--headless')
 function bundledSourceRoot() {
-  if (!process.env.PLUGIN_DATA) return undefined
-  const settings = join(process.env.PLUGIN_DATA, 'sources.json')
+  const directory = process.env.PLUGIN_DATA || (process.platform === 'linux'
+    ? join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'ShowYourWork')
+    : undefined)
+  if (!directory) return undefined
+  const settings = join(directory, 'sources.json')
   try {
     const {root} = JSON.parse(readFileSync(settings, 'utf8'))
     if (typeof root !== 'string' || !isAbsolute(root)) throw Error('Set root to an absolute directory path.')
