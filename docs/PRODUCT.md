@@ -103,6 +103,14 @@ Running Object Table where possible, so unsaved changes stay visible to
 the verifier. Word completes pagination before the citation page is read.
 The release candidate passed the fixture's 11 marked passages, six
 overlapping lookups and selection of unsaved words in an open Word document.
+**Codex platform adapters.** The candidate reuses Claude Code's macOS script.
+On Linux it checks text and code using the shared verifier, opens exact lines
+with VS Code when available, and otherwise uses the system's default app.
+PDF Scholar discovery uses its published MCP settings and standard install
+paths on each operating system. LibreOffice navigation remains a separate
+test and implementation task. The release gate still includes a click in
+the signed-in ChatGPT desktop app on each platform.
+
 **Mac and Linux routing.** Keep citation links, response excerpts and verification
 results independent of the desktop shell. Reuse the Claude Code Mac adapter
 for Word, Excel, PowerPoint, VS Code and the browser, and verify Office on a

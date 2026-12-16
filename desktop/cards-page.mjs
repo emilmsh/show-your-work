@@ -7,18 +7,18 @@ export function cardRows(items, url, nb) {
       suppliedQuote:'Oppgitt sitat', suppliedValue:'Oppgitt verdi',
       found:'Bekreftet', missing:'Sitat eller verdi ikke bekreftet',
       uncertain:'Usikkert sted', checking:'Sjekker …', error:'Kunne ikke sjekke', word:'Side', pdf:'Side', powerpoint:'Lysbilde', text:'Linje',
-      pdfOpenError:'PDF Scholar fikk ikke vist sitatet.'}
+      openError:'Originalfilen kunne ikke åpnes.', pdfOpenError:'PDF Scholar fikk ikke vist sitatet.'}
     : {open:'Open file', openAt:'Open original source at', value:'Cell value', context:'From the agent response',
       suppliedQuote:'Supplied quote', suppliedValue:'Supplied value',
       found:'Verified', missing:'Quote or value unverified',
       uncertain:'Location uncertain', checking:'Checking …', error:'Could not verify', word:'Page', pdf:'Page', powerpoint:'Slide', text:'Line',
-      pdfOpenError:'PDF Scholar could not display the passage.'}
+      openError:'Could not open the original file.', pdfOpenError:'PDF Scholar could not display the passage.'}
   return items.map(item => {
     const place = item.kind === 'excel' ? item.cell : item.page && words[item.kind] + ' ' + item.page
     const found = item.status === 'found'
     const status = words[item.status] || words.error
     const excerpt = item.contexts?.at(-1)?.excerpts?.join('\n\n')
-    const note = item.openFailed && item.kind === 'pdf' ? words.pdfOpenError :
+    const note = item.openFailed ? (item.kind === 'pdf' ? words.pdfOpenError : words.openError) :
       item.fileOnly && (nb ? 'Filen ble sendt til programmet uten linjehopp.' : 'The file was sent to the app without a line jump.')
     const quote = escapeHtml(item.quote)
     const evidence = item.kind === 'excel'

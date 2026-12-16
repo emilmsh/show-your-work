@@ -27,7 +27,7 @@ for (const [from, to] of [
   ['desktop/connected-book.mjs'], ['desktop/history.mjs'], ['desktop/links.mjs'],
   ['desktop/pdf-scholar.mjs'], ['desktop/server.mjs'], ['desktop/session.mjs'],
   ['desktop/skills/kilder/SKILL.md', 'skills/kilder/SKILL.md'],
-  ['hooks/source.ts'], ['scripts/show.ps1'],
+  ['hooks/source.ts'], ['scripts/show.ps1'], ['scripts/show.js'],
   ['demo/analysis.R'], ['demo/appendix.pdf'], ['demo/make_demo.py'], ['demo/model.xlsx'],
   ['demo/notes.md'], ['demo/report.docx'], ['demo/slides.pptx'],
 ]) {

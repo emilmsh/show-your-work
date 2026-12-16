@@ -1,8 +1,11 @@
-# Windows Sources prototype
+# Sources in Codex
 
-Requires Windows, Node 24+ with built-in TypeScript support, Windows
-PowerShell 5.1 and the desktop Office programs for Office files. Run from
-the repository root. The browser panel is served on loopback.
+Requires Node 24+ with built-in TypeScript support. The browser panel is served
+on loopback. Windows uses PowerShell and desktop Office. macOS uses the same
+Apple Events adapter as Claude Code and requires Office for navigation in its
+documents. On Linux, Codex supports PDF Scholar, text and code sources. When
+available, VS Code opens text and code at the cited line. The default desktop
+opener offers file-only navigation. Linux Office navigation remains pending.
 
 ```powershell
 node desktop/server.mjs --demo

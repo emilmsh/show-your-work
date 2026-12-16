@@ -9,7 +9,8 @@ import { validAnswerContext } from './history.mjs'
 import { pdfScholarLookup } from './pdf-scholar.mjs'
 
 export const demoRoot = fileURLToPath(new URL('../demo/', import.meta.url))
-const script = fileURLToPath(new URL('../scripts/show.ps1', import.meta.url))
+const windowsScript = fileURLToPath(new URL('../scripts/show.ps1', import.meta.url))
+const documentScript = fileURLToPath(new URL('../scripts/show.js', import.meta.url))
 const supportedFiles = new Set(['.docx', '.xlsx', '.pptx', '.pdf'])
 const editors = new Set(['auto', 'code', 'notepad', 'positron', 'rstudio', 'typora'])
 const markdown = new Set(['.md', '.markdown'])
@@ -59,23 +60,56 @@ function parse(root, args) {
 }
 
 const run = promisify(execFile)
-async function runWindowsScript(request) {
-  const {stdout} = await run('powershell.exe', ['-NoProfile','-NonInteractive','-File',script], {
+async function runSourceScript(command, args, request) {
+  const {stdout} = await run(command, args, {
     windowsHide:true, timeout:60000,
     env:{...process.env, SYW_REQUEST:JSON.stringify(request)}
   })
   return JSON.parse(stdout.trim())
 }
 
-export async function windowsLookup(item, show, readerSession) {
+async function platformSource(request) {
+  switch (process.platform) {
+    case 'win32':
+      return runSourceScript('powershell.exe', ['-NoProfile','-NonInteractive','-File',windowsScript], request)
+    case 'darwin': {
+      const result = await runSourceScript('/usr/bin/osascript', ['-l','JavaScript',documentScript], request)
+      if (result.editor === 'default, without the place') return {...result, fileOnly:true}
+      return result
+    }
+    case 'linux': {
+      if (request.kind !== 'text') return {error:'On Linux, Codex supports PDF and text or code sources.'}
+      const result = await runSourceScript(process.execPath, [documentScript], {...request, show:false})
+      if (!request.show || result.error) return result
+      if (result.found && (request.editor === 'auto' || request.editor === 'code')) {
+        try {
+          await run('code', ['--goto', request.path + ':' + result.page], {timeout:12000})
+          return result
+        } catch { /* Open the file in the desktop's default app if the editor is unavailable. */ }
+      }
+      try {
+        await run('xdg-open', [request.path], {timeout:12000})
+        return {...result, editor:'default', fileOnly:true}
+      } catch {
+        return {...result, openError:true}
+      }
+    }
+    default:
+      return {error:'Opening sources is unavailable on this platform.'}
+  }
+}
+
+export async function sourceLookup(item, show, readerSession) {
   const {kind, path, quote, cell, editor} = item
-  if (kind !== 'pdf') return runWindowsScript({kind,path,quote,cell,show,editor})
+  if (kind !== 'pdf') return platformSource({kind,path,quote,cell,show,editor})
   const result = await pdfScholarLookup(item, show, readerSession)
-  if (result.shown) await runWindowsScript({kind:'raise', process:'PDF Scholar'}).catch(() => {})
+  if (result.shown && process.platform !== 'linux') {
+    await platformSource({kind:'raise', process:'PDF Scholar'}).catch(() => {})
+  }
   return result
 }
 
-export function session(root = demoRoot, publish = () => {}, locate = windowsLookup, history, thread = history?.thread) {
+export function session(root = demoRoot, publish = () => {}, locate = sourceLookup, history, thread = history?.thread) {
   root = realpathSync.native(root)
   const readerSession = thread?.replaceAll('-', '') || randomBytes(16).toString('hex')
   const preferredEditors = new Map(Object.entries(history?.editors || {}).filter(([extension,editor]) =>
@@ -120,7 +154,7 @@ export function session(root = demoRoot, publish = () => {}, locate = windowsLoo
       publish(items)
       const label = '[' + item.n + '] '
       if (item.status !== 'found') return label + 'UNVERIFIED (' + item.status + '). Tell the reader. Do not present this as established.' +
-        (item.kind === 'pdf' && lookupError ? ' ' + lookupError : '')
+        (lookupError ? ' ' + lookupError : '')
       const place = item.cell || ({text:'line',word:'page',pdf:'page',powerpoint:'slide'})[item.kind] + ' ' + item.page
       return label + 'Quote matched in ' + JSON.stringify(item.name) + ', ' + place + (item.notes ? ' (speaker notes)' : '') + '.'
     })
