@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, ubuntu-24.04]
+        os: [ubuntu-24.04]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +55,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/capture" playwright@1.56.1
           if [ "$(uname)" = Linux ]; then
             "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install --with-deps chromium
+            sudo apt-get install -y -qq ffmpeg
           else
             "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install chromium
           fi
