@@ -5,6 +5,12 @@ if [ "$(uname)" = Linux ]; then
   export QA_EDITOR_RECORD="$RUNNER_TEMP/code-arguments"
   mkdir "$RUNNER_TEMP/fake-editor"
   { printf '%s\n' '#!/bin/sh'; printf 'printf "%%s\\n" "$@" > %q\n' "$QA_EDITOR_RECORD"; } > "$RUNNER_TEMP/fake-editor/code"
+  if [ -n "${QA_CODE_BIN:-}" ]; then
+    {
+      printf 'export DISPLAY=%q\n' "$DISPLAY"
+      printf 'exec %q --user-data-dir %q --extensions-dir %q --skip-welcome --skip-release-notes --disable-extensions --disable-gpu --no-sandbox "$@"\n'         "$QA_CODE_BIN" "$RUNNER_TEMP/vscode-profile" "$RUNNER_TEMP/vscode-extensions"
+    } >> "$RUNNER_TEMP/fake-editor/code"
+  fi
   chmod +x "$RUNNER_TEMP/fake-editor/code"
   export PATH="$RUNNER_TEMP/fake-editor:$PATH"
 else

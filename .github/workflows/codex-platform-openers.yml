@@ -1,7 +1,7 @@
-name: observe-source-tests
+name: release-ubuntu-editor
 on:
   push:
-    branches: [qa/observe-source-tests]
+    branches: [qa/release-ubuntu-editor]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p "$CODEX_HOME"
           npm install --global @openai/codex@0.157.1
-          node desktop/package-codex.mjs "$RUNNER_TEMP/candidate" 0.6.0-qa.1
+          node desktop/package-codex.mjs "$RUNNER_TEMP/candidate" 0.6.0
           codex plugin marketplace add "$RUNNER_TEMP/candidate" --json
           codex plugin add show-your-work@show-your-work-local --json
           codex mcp list --json > "$RUNNER_TEMP/mcp.json"
@@ -55,7 +55,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/capture" playwright@1.56.1
           if [ "$(uname)" = Linux ]; then
             "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install --with-deps chromium
-            sudo apt-get install -y -qq ffmpeg
+            sudo apt-get install -y -qq ffmpeg xdotool
+            curl --fail --location --retry 3 https://update.code.visualstudio.com/latest/linux-deb-x64/stable -o "$RUNNER_TEMP/code.deb"
+            dpkg-deb -x "$RUNNER_TEMP/code.deb" "$RUNNER_TEMP/real-vscode"
+            echo "QA_CODE_BIN=$RUNNER_TEMP/real-vscode/usr/share/code/bin/code" >> "$GITHUB_ENV"
           else
             "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install chromium
           fi

@@ -1,4 +1,4 @@
-import {spawn} from 'node:child_process'
+import {spawn,execFileSync} from 'node:child_process'
 import {createInterface} from 'node:readline'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -55,6 +55,17 @@ try {
   if(process.env.QA_EDITOR_RECORD){
     const args=readFileSync(process.env.QA_EDITOR_RECORD,'utf8').trim().split('\n')
     assert.deepEqual(args,['--goto',join(root,'notes.md')+':7'])
+  }
+  if(process.env.QA_CODE_BIN){
+    let appeared=false
+    for(let attempt=0;attempt<20;attempt++){
+      try { execFileSync('xdotool',['search','--onlyvisible','--name','notes.md'],{stdio:'ignore'}); appeared=true; break }
+      catch { await new Promise(resolve=>setTimeout(resolve,750)) }
+    }
+    assert.ok(appeared,'VS Code never showed notes.md')
+    await new Promise(resolve=>setTimeout(resolve,1500))
+    execFileSync('ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-y','-f','x11grab',
+      '-video_size','1440x900','-i',process.env.DISPLAY,'-frames:v','1',join(process.env.QA_CAPTURE_DIR,'vscode-source.png')])
   }
   const pdf=await call('show_source',{source:join(root,'appendix.pdf'),claim:'The estimates use fixed effects.',
     quote:'School and year fixed effects are included in every specification.',page:1,show:true})
