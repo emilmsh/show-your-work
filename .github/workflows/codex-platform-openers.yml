@@ -1,7 +1,7 @@
-name: codex-platform-openers
+name: observe-source-tests
 on:
   push:
-    branches: [qa/codex-platform-openers]
+    branches: [qa/observe-source-tests]
 permissions:
   contents: read
 jobs:
@@ -49,6 +49,15 @@ jobs:
           echo "QA_PDF_DATA=$HOME/Library/Application Support/PDF Scholar" >> "$GITHUB_ENV"
           echo 'QA_PDF_EXE='${RUNNER_TEMP}'/reader/PDF Scholar.app/Contents/MacOS/PDF Scholar' >> "$GITHUB_ENV"
           echo 'QA_PDF_ASAR='${RUNNER_TEMP}'/reader/PDF Scholar.app/Contents/Resources/app.asar' >> "$GITHUB_ENV"
+      - name: Install the screenshot browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/capture" "$RUNNER_TEMP/screens"
+          npm install --prefix "$RUNNER_TEMP/capture" playwright@1.56.1
+          if [ "$(uname)" = Linux ]; then
+            "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install --with-deps chromium
+          else
+            "$RUNNER_TEMP/capture/node_modules/.bin/playwright" install chromium
+          fi
       - name: Open PDF Scholar and exercise the real Codex MCP and source panel
         env:
           CODEX_HOME: ${{ runner.temp }}/codex-platform
@@ -60,8 +69,18 @@ jobs:
           )
           echo '{"mcp":{"clients":{"claude":true,"codex":true,"other":false},"live":true}}' > "$QA_PDF_DATA/pdfx-state.json"
           node -e 'console.log(JSON.stringify({command:process.env.QA_PDF_EXE}))' > "$QA_PDF_DATA/mcp/command.json"
+          export QA_CAPTURE_DIR="$RUNNER_TEMP/screens"
+          export QA_PLAYWRIGHT="$RUNNER_TEMP/capture/node_modules/playwright/index.mjs"
           if [ "$(uname)" = Linux ]; then
-            xvfb-run -a bash scripts/test/qa-codex-openers.sh
+            xvfb-run -a -s "-screen 0 1440x900x24" bash scripts/test/qa-codex-openers.sh
           else
             bash scripts/test/qa-codex-openers.sh
           fi
+      - name: Upload screenshots and recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-test-${{ runner.os }}
+          path: ${{ runner.temp }}/screens/
+          if-no-files-found: warn
+          retention-days: 14

@@ -2,6 +2,7 @@ import {spawn} from 'node:child_process'
 import {createInterface} from 'node:readline'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 const [cli,profile,root,phase]=process.argv.slice(2)
 const env={...process.env,CODEX_HOME:profile,SYW_HISTORY_DIR:join(profile,'history')}
@@ -61,6 +62,16 @@ try {
   const {cards}=await(await fetch(url+'/state')).json()
   assert.deepEqual(cards.map(c=>[c.kind,c.status,c.page]),[['text','found',7],['pdf','found',1]])
   assert.ok(cards.every(c=>!c.html.includes('could not display')&&!c.html.includes('Could not open')))
+  if(process.env.QA_PLAYWRIGHT && process.env.QA_CAPTURE_DIR){
+    const {chromium}=await import(pathToFileURL(process.env.QA_PLAYWRIGHT).href)
+    const browser=await chromium.launch()
+    try {
+      const page=await browser.newPage({viewport:{width:800,height:620},deviceScaleFactor:1})
+      await page.goto(url)
+      await page.getByText('The estimates use fixed effects.',{exact:true}).waitFor()
+      await page.screenshot({path:join(process.env.QA_CAPTURE_DIR,'sources-panel.png'),fullPage:true})
+    } finally { await browser.close() }
+  }
   console.log(JSON.stringify({platform:process.platform,markingInPdfScholar:true,panel:true,textLine:7,pdfPage:1,
     linuxEditor:process.env.QA_EDITOR_RECORD?'recorded CLI target':undefined, macOpenedDefaultEditor:process.platform==='darwin'}))
 } catch(error){console.error(error.message,logs);process.exitCode=1}
