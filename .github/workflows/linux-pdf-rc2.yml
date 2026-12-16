@@ -1,0 +1,50 @@
+name: linux-pdf-rc2
+on:
+  push:
+    branches: [qa/linux-pdf-rc2]
+permissions:
+  contents: read
+jobs:
+  original-pdf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Claude and stage the official PDF Scholar Linux build
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-reader
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          npm install --global @anthropic-ai/claude-code@2.1.330
+          claude plugin marketplace add 'emilmsh/show-your-work#v0.6.0-rc.2'
+          claude plugin install show-your-work@show-your-work --scope user
+          reader="$(node -e 'const p=require(process.env.CLAUDE_CONFIG_DIR+"/plugins/installed_plugins.json").plugins["show-your-work@show-your-work"][0]; if(p.version!=="0.6.0-rc.2") process.exit(1);console.log(p.installPath)')"
+          cp -R "$reader" "$RUNNER_TEMP/plugin-under-test"
+          cp scripts/test/qa-linux-opening.test.tsx "$RUNNER_TEMP/plugin-under-test/hooks/"
+          curl --fail --location --retry 3 https://github.com/emilmsh/pdf-scholar/releases/download/v0.93.1/PDF-Scholar-0.93.1.deb -o "$RUNNER_TEMP/pdf.deb"
+          dpkg-deb -x "$RUNNER_TEMP/pdf.deb" "$RUNNER_TEMP/reader"
+          app="$(find "$RUNNER_TEMP/reader/opt" -name pdf-scholar -type f -print -quit)"
+          [ -x "$app" ]
+          echo "QA_PDF_EXE=$app" >> "$GITHUB_ENV"
+          asar="$(find "$RUNNER_TEMP/reader" -name app.asar -type f -print -quit)"
+          config="$RUNNER_TEMP/xdg"
+          data="$config/PDF Scholar"
+          mkdir -p "$data/mcp"
+          (
+            cd "$data/mcp"
+            npx --yes @electron/asar@3.4.1 extract-file "$asar" out/mcp/pdf-scholar-mcp.cjs
+          )
+          test -f "$data/mcp/pdf-scholar-mcp.cjs"
+          echo '{"mcp":{"clients":{"claude":true,"codex":true,"other":false},"live":true}}' > "$data/pdfx-state.json"
+          QA_APP="$app" node -e 'console.log(JSON.stringify({command:process.env.QA_APP}))' > "$data/mcp/command.json"
+          echo "XDG_CONFIG_HOME=$config" >> "$GITHUB_ENV"
+      - name: Show the original PDF and highlight its quote through the Claude plugin
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-reader
+        run: |
+          export QA_PDF_PATH="$PWD/demo/appendix.pdf"
+          cp scripts/test/qa-linux-reader.sh "$RUNNER_TEMP/"
+          xvfb-run -a bash "$RUNNER_TEMP/qa-linux-reader.sh"
