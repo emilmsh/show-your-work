@@ -4,7 +4,7 @@ if [ "$(uname)" = Linux ]; then
   "$QA_PDF_EXE" --no-sandbox --disable-gpu >"$RUNNER_TEMP/reader.log" 2>&1 &
   export QA_EDITOR_RECORD="$RUNNER_TEMP/code-arguments"
   mkdir "$RUNNER_TEMP/fake-editor"
-  printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" > "$QA_EDITOR_RECORD"' > "$RUNNER_TEMP/fake-editor/code"
+  { printf '%s\n' '#!/bin/sh'; printf 'printf "%%s\\n" "$@" > %q\n' "$QA_EDITOR_RECORD"; } > "$RUNNER_TEMP/fake-editor/code"
   chmod +x "$RUNNER_TEMP/fake-editor/code"
   export PATH="$RUNNER_TEMP/fake-editor:$PATH"
 else

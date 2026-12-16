@@ -34,8 +34,7 @@ jobs:
         run: |
           curl --fail --location --retry 3 https://github.com/emilmsh/pdf-scholar/releases/download/v0.93.1/PDF-Scholar-0.93.1.deb -o "$RUNNER_TEMP/pdf.deb"
           dpkg-deb -x "$RUNNER_TEMP/pdf.deb" "$RUNNER_TEMP/reader"
-          echo 'XDG_CONFIG_HOME='${RUNNER_TEMP}'/xdg' >> "$GITHUB_ENV"
-          echo 'QA_PDF_DATA='${RUNNER_TEMP}'/xdg/PDF Scholar' >> "$GITHUB_ENV"
+          echo "QA_PDF_DATA=$HOME/.config/PDF Scholar" >> "$GITHUB_ENV"
           echo 'QA_PDF_EXE='${RUNNER_TEMP}'/reader/opt/PDF Scholar/pdf-scholar' >> "$GITHUB_ENV"
           echo 'QA_PDF_ASAR='${RUNNER_TEMP}'/reader/opt/PDF Scholar/resources/app.asar' >> "$GITHUB_ENV"
       - name: Install the published PDF Scholar Mac build
