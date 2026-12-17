@@ -547,31 +547,54 @@ function Show-Text {
       $has = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::IsTextPatternAvailableProperty, $true)
       $el = $null
       for ($i = 0; $i -lt 20 -and -not $el; $i++) { $el = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $has); if (-not $el) { Start-Sleep -Milliseconds 150 } }
-      $doc = $el.GetCurrentPattern([Windows.Automation.TextPattern]::Pattern).DocumentRange
+      $reader = $el.GetCurrentPattern([Windows.Automation.TextPattern]::Pattern)
+      $doc = $reader.DocumentRange
       $seen = [regex]::Match($doc.GetText(-1), $pattern)
       if ($seen.Success) {
         $start = [Windows.Automation.Text.TextPatternRangeEndpoint]::Start
         $end = [Windows.Automation.Text.TextPatternRangeEndpoint]::End
         $char = [Windows.Automation.Text.TextUnit]::Character
-        $r = $doc.Clone()
-        $r.MoveEndpointByRange($end, $r, $start)
-        [void]$r.MoveEndpointByUnit($end, $char, $seen.Index + $seen.Length)
-        [void]$r.MoveEndpointByUnit($start, $char, $seen.Index)
-        # Notepad shows Markdown formatted, and a step of one "character" there
-        # is not always one character of its text (a list bullet counts and is
-        # no text: measured three off after three bullets). So each end is
-        # checked against the text in front of it and moved until it agrees.
-        foreach ($edge in @($start, $end)) {
-          $want = $seen.Index; if ($edge -eq $end) { $want += $seen.Length }
-          for ($i = 0; $i -lt 8; $i++) {
-            $before = $doc.Clone(); $before.MoveEndpointByRange($end, $r, $edge)
-            $off = $want - $before.GetText(-1).Length
-            if ($off -eq 0) { break }
-            [void]$r.MoveEndpointByUnit($edge, $char, $off)
+        $r = $doc.FindText($seen.Value, $false, $false)
+        if ($null -eq $r -or $r.GetText(-1) -cne $seen.Value) {
+          # Notepad's rendered Markdown counts some markers as characters
+          # even though they are absent from the text that UIA reads.
+          $r = $doc.Clone()
+          $r.MoveEndpointByRange($end, $r, $start)
+          [void]$r.MoveEndpointByUnit($end, $char, $seen.Index + $seen.Length)
+          [void]$r.MoveEndpointByUnit($start, $char, $seen.Index)
+          foreach ($edge in @($start, $end)) {
+            $want = $seen.Index; if ($edge -eq $end) { $want += $seen.Length }
+            for ($i = 0; $i -lt 8; $i++) {
+              $before = $doc.Clone(); $before.MoveEndpointByRange($end, $r, $edge)
+              $off = $want - $before.GetText(-1).Length
+              if ($off -eq 0) { break }
+              [void]$r.MoveEndpointByUnit($edge, $char, $off)
+            }
           }
         }
-        $r.Select(); $r.ScrollIntoView($true)
-        $res.selected = $r.GetText(80)
+        $r.Select()
+        $selected = $reader.GetSelection()[0].GetText(-1)
+        # In a rendered bullet, a UIA character step can include both
+        # the leading blank and the first letter. Preserve the whole
+        # quotation and tolerate only whitespace at its edges.
+        if ($selected.Trim() -cne $seen.Value) {
+          foreach ($move in -1, 1, -2, 2) {
+            $candidate = $r.Clone()
+            [void]$candidate.MoveEndpointByUnit($start, $char, $move)
+            $candidate.Select()
+            $selected = $reader.GetSelection()[0].GetText(-1)
+            if ($selected.Trim() -ceq $seen.Value) {
+              $r = $candidate
+              break
+            }
+          }
+          if ($selected.Trim() -cne $seen.Value) {
+            $r.Select()
+            $res.selectError = 'Notepad did not select the full passage.'
+          }
+        }
+        $r.ScrollIntoView($true)
+        $res.selected = $reader.GetSelection()[0].GetText(80)
       } else { $res.selected = $null }
     } catch { $res.selectError = $_.Exception.Message.Trim() }
   }
