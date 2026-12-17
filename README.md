@@ -24,7 +24,7 @@ grouping and editor settings. Both host integrations run without a tray app.
 
 ## Open the source panel
 
-- In Claude Code, run `/sources`.
+- In Claude Code, run `/sources`. Select **Info** beside **Cite** to see the installed version.
 - In Codex mode in ChatGPT Desktop, type `$kilder`, select the **kilder**
   skill from the suggestions and send it. With the skill installed and Show
   your work connected, it opens the source panel for the current conversation.

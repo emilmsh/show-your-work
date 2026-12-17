@@ -1,7 +1,7 @@
 import { session } from './session.mjs'
 import { startLinks } from './links.mjs'
 
-export async function connectedBook(root, {linkDemo, smoke, headless, nb, history, thread}) {
+export async function connectedBook(root, {linkDemo, smoke, headless, nb, history, thread, version}) {
   let links
   const opening = new Set()
   const book = session(root, items => {
@@ -33,7 +33,7 @@ export async function connectedBook(root, {linkDemo, smoke, headless, nb, histor
         getEditors: book.editorSettings,
         setEditor: (ext, editor) => book.setEditorFor(ext, editor),
         closeTab: process.env.SYW_LINK_PAGE !== 'silent',
-        nb, address:history?.state, thread, keepAlive:linkDemo,
+        nb, version, address:history?.state, thread, keepAlive:linkDemo,
       })
       if (history) history.save(links.port, book.items(), book.editorSettings())
     } catch (error) {

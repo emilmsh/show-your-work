@@ -32,6 +32,8 @@ and send it to open your current chat's panel. Existing users of the standalone
 MCP setup can use the packaged plugin in a fresh profile first to keep the two
 registrations distinct.
 
+The Sources panel shows the installed version under **Settings**.
+
 ## Which systems
 
 - **Windows:** PDF Scholar and the native Office and text or code adapters.

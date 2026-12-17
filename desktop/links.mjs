@@ -20,7 +20,7 @@ function authorized(value, secret) {
 
 const cardsClient = readFileSync(new URL('./cards-client.mjs', import.meta.url))
 
-export async function startLinks({ activate, openSource, addContext, getCards, getEditors, setEditor, keepAlive,
+export async function startLinks({ activate, openSource, addContext, getCards, getEditors, setEditor, keepAlive, version,
   stateDir = linkStateDir, closeTab = false, nb = false, address, thread = address?.thread }) {
   const sources = new Map()
   const tokens = new Map()
@@ -56,7 +56,7 @@ export async function startLinks({ activate, openSource, addContext, getCards, g
           return reply(200, {'Content-Type':'text/html; charset=utf-8',
             'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; connect-src 'self'; style-src 'nonce-" +
               nonce + "'; script-src 'nonce-" + nonce + "'",
-          }).end(cardsPage(cardRows(getCards(), url, nb), nb, nonce, cardsPath))
+          }).end(cardsPage(cardRows(getCards(), url, nb), nb, nonce, cardsPath, version))
         }
       }
       if (setEditor && request.method === 'POST' && request.url === cardsPath + '/editor' &&

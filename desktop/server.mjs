@@ -26,6 +26,17 @@ function bundledSourceRoot() {
 const root = realpathSync.native(linkDemo || smoke ? demoRoot : process.env.SYW_ROOT || bundledSourceRoot() || demoRoot)
 const nb = /^(nb|no|nn)\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale)
 const books = new Map()
+
+function pluginVersion() {
+  for (const path of ['../plugin.json', '../.codex-plugin/plugin.json', '../.claude-plugin/plugin.json']) {
+    try {
+      const {version} = JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
+      if (typeof version === 'string' && version) return version
+    } catch { /* An unpacked checkout or a different package format. */ }
+  }
+}
+
+const version = pluginVersion()
 const sourcesTool = {
   name:'show_sources',
   description:'Return the live Sources panel for this conversation. For Codex, pass conversation from CODEX_THREAD_ID. Set view to settings to open preferences.',
@@ -40,7 +51,7 @@ function bookFor(conversation) {
   if (!books.has(key)) {
     const history = key && !headless && process.env.SYW_HISTORY !== 'off'
       ? openHistory(defaultHistoryDir,key,root) : undefined
-    const book = connectedBook(root,{linkDemo,smoke,headless,nb,history,thread:conversation})
+    const book = connectedBook(root,{linkDemo,smoke,headless,nb,history,thread:conversation,version})
     books.set(key,book)
     book.catch(() => books.delete(key))
   }
@@ -64,7 +75,7 @@ async function handle({id,method,params}) {
     case 'initialize': {
       const versions = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
       return reply({result:{protocolVersion:versions.includes(params?.protocolVersion) ? params.protocolVersion : versions[0],
-        capabilities:{tools:{}},serverInfo:{name:'show-your-work',version:'0.1.0-dev'},
+        capabilities:{tools:{}},serverInfo:{name:'show-your-work',version:version || 'development'},
         instructions:'In Codex, read the CODEX_THREAD_ID environment variable and pass it as conversation to show_source and show_sources. This keeps citations and links tied to the current chat after restart. Use show_source with files under ' + root + '. Copy the exact Markdown citation, or [n] if no link is supplied.'}})
     }
     case 'ping': return reply({result:{}})

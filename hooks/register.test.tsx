@@ -103,6 +103,9 @@ function machine(
   }))
   // On Linux PDF Scholar is an AppImage somewhere, and says where itself
   on('fs.read', (_, e) => {
+    if (String(e.path).replaceAll('\\', '/').endsWith('/.claude-plugin/plugin.json')) {
+      return { value: JSON.stringify({ version: '2.3.4' }) as never }
+    }
     if (sysname === 'Linux' && String(e.path).endsWith('command.json')) {
       return { value: JSON.stringify({ command: '/home/reader/Apps/PDF-Scholar.AppImage' }) as never }
     }
@@ -686,11 +689,13 @@ test('the pane: Cite explained at a press, labelled pills side by side only when
 
   const wide = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 120 }, surface: 'desktop' })
   const tip = () => wide.findAll({ type: 'Text', text: /^(By itself|Av seg selv): / })
+  const version = () => wide.find({ type: 'Text', text: 'Show your work 2.3.4' })
 
   // Folded until asked, then what the three choices do; a second press folds it
   expect(await tip()).toHaveLength(0)
   await wide.press({ key: 'mode-info' })
   expect(await tip()).toHaveLength(1)
+  expect(await version()).toBeDefined()
   await wide.press({ key: 'mode-info' })
   expect(await tip()).toHaveLength(0)
   // Each pill has its label in front

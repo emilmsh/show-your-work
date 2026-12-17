@@ -38,7 +38,7 @@ ${excerpt ? '<details class="answer-context"><summary>' + words.context + '</sum
   })
 }
 
-export function cardsPage(rows, nb, nonce, base) {
+export function cardsPage(rows, nb, nonce, base, version) {
   const label = nb ? {title:'Kilder', search:'Søk i kilder', view:'Visning', settings:'Innstillinger',
     type:'Filtype', status:'Status', sort:'Sorter', group:'Grupper', extension:'Filendelse', editor:'Åpne i',
     empty:'Ingen kildehenvisninger i økten.'} :
@@ -89,7 +89,8 @@ input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{o
 </div></details>
 <details id="settings"><summary>${label.settings}</summary><div class="options">
 <label>${label.extension}<select id="extension"></select></label><label>${label.editor}<select id="editor"></select></label>
-</div><p id="save-state" role="status"></p></details>
+</div><p id="save-state" role="status"></p>
+${version ? '<small>Show your work ' + escapeHtml(version) + '</small>' : ''}</details>
 <span id="connection" role="status"></span></div><main>${cards || '<p>' + label.empty + '</p>'}</main>
 <script nonce="${nonce}" src="${escapeHtml(base + '/client.mjs')}" type="module"></script></html>`
 }

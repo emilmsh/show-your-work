@@ -94,6 +94,18 @@ function fitsOneRow(views: readonly { label: string; options: readonly { label: 
   return width + GAP * (views.length - 1) <= columns
 }
 
+/** Read the running plugin's manifest, including managed installations. */
+async function pluginVersion($: EngineInterface): Promise<string | undefined> {
+  try {
+    const root = (await $.process.hookEnv()).CLAUDE_PLUGIN_ROOT
+    if (!root) return undefined
+    const manifest = JSON.parse(await $.fs.read(root + '/.claude-plugin/plugin.json')) as { version?: unknown }
+    if (typeof manifest.version === 'string') return manifest.version
+  } catch {
+    // The pane is still available if an unpacked plugin lacks its manifest.
+  }
+}
+
 /** The pane itself */
 export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
   const { Box, Text, Button, Select } = $.ui.resolve(e)
@@ -140,13 +152,14 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
       key="mode-info"
       plain
       dimColor={!explained}
-      label="ⓘ"
+      label="Info"
       onPress={() => {
         explained = !explained
         $.ui.invalidate('ui.render')
       }}
     />
   )
+  const version = explained ? await pluginVersion($) : undefined
   const explanation = explained && (
     <Box key="mode-explained" flexDirection="column" rowGap={1} borderStyle="round" borderDimColor paddingX={1}>
       {the.modeTip.map((line, i) => (
@@ -154,6 +167,7 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
           {line}
         </Text>
       ))}
+      {version && <Text dimColor>Show your work {version}</Text>}
     </Box>
   )
 
