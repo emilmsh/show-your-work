@@ -29,7 +29,7 @@ only when asked to open it immediately. The tool owns numbering.
 - `SYW` written by the reader at a citation or claim ("Halseth et al.
   (2023)SYW") asks for the basis of exactly that one, in every citing mode.
   Find the cited work and its passage, cite it, and say if either is missing.
-  Unreleased (2026-12-26). In a draft, 0.6.1 called the marks leftovers to
+  Released in 0.6.2. In a draft, 0.6.1 called the marks leftovers to
   remove (2 of 2 runs, Opus 5.6). With this wording given in the system prompt
   they were recognized (2 of 2). Not yet run from the tool description itself.
 - Copy the exact leading marker after the supported claim, e.g.
