@@ -567,9 +567,14 @@ test('citing is the default: the tool says when to call it, unless the reader tu
   }
 
   // Nothing chosen yet: Claude cites by itself
-  expect(await start()).toMatch(/^USE THIS WHENEVER you tell the user what a document says/)
+  const eager = await start()
+  expect(eager).toMatch(/^USE THIS WHENEVER you tell the user what a document says/)
+  // «SYW» on a citation is a request, so both modes explain it
+  expect(eager).toMatch(/«SYW»/)
   mode = 'asked'
-  expect(await start()).toMatch(/^Use this when the user asks where something is said/)
+  const waiting = await start()
+  expect(waiting).toMatch(/^Use this when the user asks where something is said/)
+  expect(waiting).toMatch(/«SYW»/)
   // Off: no tool at all, and one called all the same refuses and starts nothing
   mode = 'off'
   commands.length = 0

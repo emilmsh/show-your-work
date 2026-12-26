@@ -47,12 +47,18 @@ const WHEN_PDF: Record<Exclude<Mode, 'off'>, string> = {
 const DESCRIPTION_PDF =
   'Cite a passage in a PDF the user can open, by absolute path and page. On this system (Linux) a PDF is the only kind of source that can be cited this way: cite any other in plain text. The words are looked up in the file itself, and the answer opens with the citation’s number, «[3] …». Write that number, as [3], right after the claim it backs and nowhere else: the user never sees the number — where you wrote it they see a link reading the place («p. 7»), which opens the PDF at the words. Quote word for word. Set `show` only when the user asks to see the passage now. A NOT FOUND answer means the claim is unverified: say so, or quote the source’s own words.'
 
+/** The reader's shorthand (Emil, 2026-12-26): «SYW» written on a citation in
+ *  their own text asks for its basis. It is an explicit request, so it holds
+ *  in both modes. The skill `cite` says the same at more length. */
+const SHORTHAND =
+  ' «SYW» («show your work») written by the user at a citation or claim, in a message, a draft or a comment on it — «as shown by Halseth et al. (2023)SYW» — asks for the basis of exactly that: do not ask what it means. Find the cited work, read the passage that carries the claim, and cite it with this tool. If you cannot find the work, or it does not say what the text claims, say so. SYW is a mark to you, not part of the text.'
+
 /** The tool as the model sees it, worded by the reader's mode and by what the
  *  system can show (its name stays at the call, where `claude plugin
  *  validate` reads it) */
 export const toolFor = (mode: Exclude<Mode, 'off'>, system: System = 'windows') => ({
   isDeferred: false,
-  description: system === 'linux' ? `${WHEN_PDF[mode]}${DESCRIPTION_PDF}` : `${WHEN[mode]}${DESCRIPTION}`,
+  description: `${system === 'linux' ? `${WHEN_PDF[mode]}${DESCRIPTION_PDF}` : `${WHEN[mode]}${DESCRIPTION}`}${SHORTHAND}`,
   inputSchema: {
     type: 'object' as const,
     properties: {

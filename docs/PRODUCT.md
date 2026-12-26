@@ -26,6 +26,12 @@ path), `quote` (verbatim) and `claim` (one sentence in the reader's language).
 Supply `cell` for Excel and `page` for PDF where supported. Set `show: true`
 only when asked to open it immediately. The tool owns numbering.
 
+- `SYW` written by the reader at a citation or claim ("Halseth et al.
+  (2023)SYW") asks for the basis of exactly that one, in every citing mode.
+  Find the cited work and its passage, cite it, and say if either is missing.
+  Released in 0.6.2. In a draft, 0.6.1 called the marks leftovers to
+  remove (2 of 2 runs, Opus 5.6). With this wording given in the system prompt
+  they were recognized (2 of 2). Not yet run from the tool description itself.
 - Copy the exact leading marker after the supported claim, e.g.
   “The sample included 40 pilot schools. [2]” Use separate markers for
   multiple sources, e.g. `[2] [5]`. Never form a range or invent a link.

@@ -1,6 +1,6 @@
 ---
 name: cite
-description: Show where each claim comes from, as links that open the source at the cited words. Use when the user asks where something is said, asks for sources or citations, asks you to show your work or back up an answer, or says "vis kildene", "hvor står det", "show me where it says that", "cite your sources". Covers Word, PowerPoint and Excel files, PDFs, text and code files, HTML files and web pages, on Windows and macOS; PDFs only on Linux.
+description: Show where each claim comes from, as links that open the source at the cited words. Use when the user asks where something is said, asks for sources or citations, asks you to show your work or back up an answer, or says "vis kildene", "hvor står det", "show me where it says that", "cite your sources", or writes "SYW" at a citation or claim ("Halseth et al. (2023)SYW"). Covers Word, PowerPoint and Excel files, PDFs, text and code files, HTML files and web pages, on Windows and macOS; PDFs only on Linux.
 ---
 
 # Cite with Show your work
@@ -25,6 +25,27 @@ that open each source at the exact words.
 3. Write the answer again, with each number the tool returned, like `[3]`,
    right after the claim it backs. The user does not see the number: they see
    a link reading the place (`p. 7`, `row 250`, `line 19`).
+
+## SYW on a citation
+
+"SYW" ("show your work") written at a citation or claim, in a message, a
+draft or a comment on it, asks for the basis of exactly that one:
+
+> … as shown by Halseth et al. (2023)SYW
+
+Do not ask what it means.
+
+1. Take the claim the citation is meant to support from the sentence around it.
+2. Find the cited work: files named in the conversation, then the project's
+   folders and reference list. If several fit, or none does, say so and ask
+   for the file. Never put another work in its place.
+3. Read the passage that carries the claim and cite it with `show_source`.
+4. Say in a sentence or two what the source says, with the number, and whether
+   it supports the text as written: fully, in part, or not.
+
+Several marks: answer each, in the order they stand. SYW is a mark to you, not
+part of the text: leave it out of text you write, and change the user's draft
+only when asked.
 
 ## What the tool's answers mean
 

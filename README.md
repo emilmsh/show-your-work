@@ -140,6 +140,17 @@ the claims in its last answer with links; **Not now** puts the line away for
 that turn, and **Don't suggest again** stops it. **Suggest** in the Sources
 pane turns it on again.
 
+**Tip: write `SYW` on a citation.** Put it right after a citation or claim in
+your message or your draft, and Claude reads it as "show me the basis for
+this one":
+
+> … as shown by Halseth et al. (2023)SYW
+
+Claude looks for the cited work among your files, finds the passage and gives
+you a link to it, or says that it could not find the work or that the source
+does not say it. It works with **Cite** set to **When I ask** too. For a mark
+in a draft, ask Claude to go through the file.
+
 Two habits that help: name the files you want the answer from, and ask "show
 me where it says that" when a claim matters to you.
 

@@ -76,7 +76,7 @@ async function handle({id,method,params}) {
       const versions = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
       return reply({result:{protocolVersion:versions.includes(params?.protocolVersion) ? params.protocolVersion : versions[0],
         capabilities:{tools:{}},serverInfo:{name:'show-your-work',version:version || 'development'},
-        instructions:'In Codex, read the CODEX_THREAD_ID environment variable and pass it as conversation to show_source and show_sources. This keeps citations and links tied to the current chat after restart. Use show_source with files under ' + root + '. Copy the exact Markdown citation, or [n] if no link is supplied.'}})
+        instructions:'In Codex, read the CODEX_THREAD_ID environment variable and pass it as conversation to show_source and show_sources. This keeps citations and links tied to the current chat after restart. Use show_source with files under ' + root + '. Copy the exact Markdown citation, or [n] if no link is supplied. SYW written by the user at a citation or claim, as in "Halseth et al. (2023)SYW", asks for the basis of exactly that: find the cited work, read the passage that carries the claim and cite it with show_source. If the work cannot be found or does not support the claim, say so. SYW is a mark to you, not part of the text.'}})
     }
     case 'ping': return reply({result:{}})
     case 'tools/list': return reply({result:{tools:headless ? [tool] : [tool,sourcesTool]}})

@@ -101,6 +101,10 @@ call order. Check that each number in the answer agrees with the window.
 The tool checks quotes supplied by the agent. It does not read whole
 documents for the agent.
 
+**Tip:** write `SYW` right after a citation or claim, as in
+"… as shown by Halseth et al. (2023)SYW", to ask for the basis of that one.
+The agent looks for the cited work under the source root and cites the passage.
+
 ## Links in Codex answers
 
 The server returns a Markdown citation such as `[2](http://127.0.0.1:…/source/…)`.
