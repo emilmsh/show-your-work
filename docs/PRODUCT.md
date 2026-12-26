@@ -31,7 +31,8 @@ only when asked to open it immediately. The tool owns numbering.
   Find the cited work and its passage, cite it, and say if either is missing.
   Released in 0.6.2. In a draft, 0.6.1 called the marks leftovers to
   remove (2 of 2 runs, Opus 5.6). With this wording given in the system prompt
-  they were recognized (2 of 2). Not yet run from the tool description itself.
+  they were recognized (2 of 2). The installed
+  0.6.2 no longer called them leftovers (2 of 2). Not tried live in Codex.
 - Copy the exact leading marker after the supported claim, e.g.
   “The sample included 40 pilot schools. [2]” Use separate markers for
   multiple sources, e.g. `[2] [5]`. Never form a range or invent a link.
