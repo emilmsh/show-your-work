@@ -3,7 +3,7 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { Kind, Source, View } from '../types'
 import { show } from './locate'
-import { KINDS, calledOf, nameOf, placeOf } from './source'
+import { KINDS, nameOf, placeOf, shownAs } from './source'
 import { MODES, arrange, arrangement, isMode, modeOf, offering, offersOf } from './state'
 import { known } from './tell'
 import type { Words } from './words'
@@ -40,7 +40,7 @@ function arranged(list: readonly Source[], { sort, filter }: View): Source[] {
     filter === 'all' ? true : filter === 'missing' ? one.status === 'missing' : one.kind === filter,
   )
   const byName = (a: Source, b: Source): number =>
-    nameOf(a.path).localeCompare(nameOf(b.path), undefined, { numeric: true }) || a.n - b.n
+    shownAs(a).localeCompare(shownAs(b), undefined, { numeric: true }) || a.n - b.n
 
   if (sort === 'file') {
     return [...kept].sort(byName)
@@ -67,7 +67,7 @@ function grouped(shown: readonly Source[], by: View['group'], the: Words): Group
 
   for (const source of shown) {
     const key = by === 'kind' ? source.kind : source.path
-    const group = groups.get(key) ?? { key, title: by === 'kind' ? the.kinds[source.kind] : calledOf(source), items: [] }
+    const group = groups.get(key) ?? { key, title: by === 'kind' ? the.kinds[source.kind] : shownAs(source), items: [] }
 
     group.items.push(source)
     groups.set(key, group)
@@ -281,10 +281,10 @@ export async function pane($: EngineInterface, e: RenderInput<'Pane'>) {
                   />
                   <Text dimColor>
                     {[
-                      // The file's name, unless the heading or the button already says it
-                      how.group === 'file' || source.kind === 'web' || place === nameOf(source.path)
+                      // The work or the file, unless the heading or the button already says it
+                      how.group === 'file' || source.kind === 'web' || place === shownAs(source)
                         ? ''
-                        : nameOf(source.path),
+                        : shownAs(source),
                       source.status === 'missing' ? the.missing.toLowerCase() : '',
                       source.status === 'unchecked' ? the.unchecked : '',
                     ]

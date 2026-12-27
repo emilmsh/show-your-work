@@ -9,7 +9,7 @@ import type { Mode, Source, System, View } from '../types'
 // Change a tag when a value's fields change: it declines what an earlier
 // version stored, which outlives a reload.
 
-const sources = atom({ plugin: 'show-your-work', key: 'sources' } as const, [], { shape: 'sources-1' })
+const sources = atom({ plugin: 'show-your-work', key: 'sources' } as const, [], { shape: 'sources-2' })
 
 const reader = atom({ plugin: 'show-your-work', key: 'reader' } as const, '', { shape: 'reader-1' })
 
@@ -36,14 +36,19 @@ export async function noted($: EngineInterface): Promise<readonly Source[]> {
  *  the look-up: a source in a program with a list of its own (PDF Scholar) is
  *  told it, so its card and this list read the same. The same words in the
  *  same source again are the same citation, and a number is never given
- *  twice — the next is one past the highest ever given. */
-export async function numbered($: EngineInterface, asked: Source): Promise<Source> {
+ *  twice — the next is one past the highest ever given: `highest` is what the
+ *  transcript knows, which outlives the values kept here (an update that
+ *  changes a value's shape starts them empty in a session that has cited).
+ *  A work named once is named in every citation of its file. */
+export async function numbered($: EngineInterface, asked: Source, highest = 0): Promise<Source> {
   let made = asked
 
   await update($, sources, list => {
     const same = list.find(one => one.path === asked.path && one.quote === asked.quote && one.cell === asked.cell)
 
-    made = { ...asked, n: same?.n ?? list.reduce((most, one) => Math.max(most, one.n), 0) + 1 }
+    const title = asked.title || (list.findLast(one => one.path === asked.path && one.title !== '')?.title ?? '')
+
+    made = { ...asked, title, n: same?.n ?? list.reduce((most, one) => Math.max(most, one.n), highest) + 1 }
 
     return same === undefined ? [...list, made].slice(-MOST) : list
   })

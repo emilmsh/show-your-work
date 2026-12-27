@@ -12,6 +12,9 @@ export type Source = {
   kind: Kind
   /** An absolute file path, or a web address */
   path: string
+  /** The published work in the file, as a text cites it: «Hanemann et al.
+   *  (2024)». The model's word, never checked; '' where it gave none. */
+  title: string
   /** The words cited, verbatim; for Excel, the value cited */
   quote: string
   /** Excel only: «Sheet!B2», «Sheet!5:5», «Sheet!C:C», «Sheet!» */

@@ -235,7 +235,7 @@ export const register: Register = on => {
       return { deny: 'For an Excel file give `cell`, as «Sheet!B2».' }
     }
 
-    const citation = await numbered($, asked)
+    const citation = await numbered($, asked, (await known($)).at(-1)?.n)
     const located = await locate(citation, input.show === true, $)
 
     // Cited: the turn is no longer one that read documents and showed nothing

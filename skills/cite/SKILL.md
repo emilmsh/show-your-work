@@ -20,6 +20,9 @@ that open each source at the exact words.
      a block, or a sheet alone `Sheet!`) and, as `quote`, the value you say is
      there.
    - PDF: give `page`.
+   - A published work (a paper, a report, a book): give `title`, author and
+     year as a text cites it, `Hanemann et al. (2024)`. Name the work in the
+     file, not one it discusses.
    - If you do not have the exact words, read the passage again first. Do not
      quote from memory.
 3. Write the answer again, with each number the tool returned, like `[3]`,
@@ -54,6 +57,9 @@ only when asked.
   the user it is unverified. Never keep a claim the source does not carry.
 - **Noted, NOT checked**: a web page is never fetched, so nothing was checked.
   Say so if the claim matters.
+- **NOT checked, a scan**: the PDF has no text to look the words up in. If you
+  read them on the page yourself, keep the link: it opens the page and is
+  marked as not checked. Tell the user.
 - **Could not be checked**: the program did not answer, or the file is
   missing. Tell the user which source, and that the claim is unverified.
 

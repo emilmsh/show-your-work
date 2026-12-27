@@ -161,9 +161,14 @@ me where it says that" when a claim matters to you.
 </p>
 
 Each small label in the answer is a link, named by the file and the place in
-it. «report, p. 1» opens `report.docx` in Word on page 1 with the sentence
+it. A published work, such as a paper Claude fetched from the web, is named
+by its author and year instead: «Hanemann et al. (2024), p. 4». Claude supplies
+that name; hold the pointer over the link to see the file it opens. «report,
+p. 1» opens `report.docx` in Word on page 1 with the sentence
 selected, and «model, B2» opens `model.xlsx` in Excel on cell B2. A quote that
-is not in the file is marked ✗, so you see what Claude could not back up.
+is not in the file is marked ✗, so you see what Claude could not back up. A
+link that says *not checked* opens the page Claude gave, but the words could
+not be looked up, as in a scanned PDF.
 
 The Sources pane lists every source of the session with the claim it backs
 and the words quoted. (The picture is an illustration, like the one above.)
@@ -286,6 +291,10 @@ what each system lets a program be asked to do.
 - **A program that is busy does not answer.** While a dialog box is open in
   Word, or a cell is being edited in Excel, the program refuses to be driven
   from outside. The plugin waits a minute and then says so.
+- **A scanned PDF has no text to look words up in.** The link opens the page and
+  says *not checked*. A scan with some text of its own, such as a cover page
+  added by an archive, is not recognised as one: its scanned words come back as
+  not found.
 - **The first press can be slow.** Starting Word or PowerPoint takes several
   seconds. A press says *Opening …* at once and the window follows.
 - **The window may come up above the others without the keyboard.** Windows
