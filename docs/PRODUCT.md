@@ -33,6 +33,19 @@ only when asked to open it immediately. The tool owns numbering.
   remove (2 of 2 runs, Opus 5.6). With this wording given in the system prompt
   they were recognized (2 of 2). The installed
   0.6.2 no longer called them leftovers (2 of 2). Not tried live in Codex.
+- `title` (Claude Code, released in 0.6.3): author and year of the published
+  work IN the file, which then names the link. It is the model's word, so the
+  file's path stays on hover. A work the file only discusses is never its title.
+  Not yet tried with a live model.
+- A scanned PDF is «not checked», never «not found», and its link opens the
+  page the model gave (released in 0.6.3; until 0.6.2 the model was told the
+  words were missing). PDF Scholar 0.97.1 and older report a scan only when
+  NO page has text; 0.97.2 judges the cited page. A scanned page that is
+  open in PDF Scholar is read there, and its words are then checked
+  (2026-12-27, the real app on Linux).
+- Links are for checking an answer when it is given. Keeping them alive after
+  a file is moved or deleted is not a goal (2026-12-27): ask Claude to
+  cite again.
 - Copy the exact leading marker after the supported claim, e.g.
   “The sample included 40 pilot schools. [2]” Use separate markers for
   multiple sources, e.g. `[2] [5]`. Never form a range or invent a link.

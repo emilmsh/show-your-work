@@ -6,14 +6,15 @@
 import type { EngineInterface } from 'claude-code'
 
 import type { Source, Status, System } from '../types'
-import { calledOf } from './source'
+import { shownAs } from './source'
 import { readerSession, systemOf } from './state'
 import { words } from './words'
 
 /** What a look-up came to. `detail` is what the model is told beside the
  *  verdict (an Excel cell's value, «in the speaker notes»); `error` that the
- *  words could not be checked at all. */
-export type Located = { status: Status; page: number; detail: string; error?: string }
+ *  words could not be checked at all; `isScan` that the document opened and
+ *  has no text to look them up in. */
+export type Located = { status: Status; page: number; detail: string; error?: string; isScan?: boolean }
 
 // Not checked, never «missing»: a program that did not answer in time says
 // nothing about the words (2026-12-11: PDF Scholar answered late, and eight
@@ -248,14 +249,19 @@ async function byPdfScholar($: EngineInterface, source: Source, isShown: boolean
       await script($, { kind: 'raise', process: 'PDF Scholar' }, 20_000).catch(() => undefined)
     }
 
+    // «The quote could not be checked: PDF Scholar has no text for this
+    // document»: the words may well be on the page, which is a picture
+    const isScan = /could not be checked/.test(text)
+
     return {
       status: /NOT FOUND|Only part of the quote/.test(text)
         ? 'missing'
-        : /could not be checked/.test(text)
+        : isScan
           ? 'unchecked'
           : 'found',
       page: Number(/on page (\d+)/.exec(text)?.[1] ?? source.page),
       detail: '',
+      isScan,
     }
   } catch {
     return failure('PDF Scholar did not answer')
@@ -273,7 +279,7 @@ export function locate(source: Source, isShown: boolean, $: EngineInterface): Pr
  *  and says that it has; a failure is said when it is known. */
 export function show($: EngineInterface, source: Source): void {
   const the = words()
-  const name = calledOf(source)
+  const name = shownAs(source)
 
   $.ui.toast(the.opening(name))
 

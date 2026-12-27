@@ -34,7 +34,7 @@ const WHEN: Record<Exclude<Mode, 'off'>, string> = {
 }
 
 const DESCRIPTION =
-  'Cite a passage in a source the user can open: a Word, PowerPoint or Excel file, a PDF, a plain text file (.md, .txt, .log, .tex), a code file (.R, .py, .do, .sql, .ts …), an HTML file — each by absolute path — or a web page (https URL). The words are looked up in the file itself, and the answer opens with the citation’s number, «[3] …». Write that number, as [3], right after the claim it backs and nowhere else: the user never sees the number — where you wrote it they see a link reading the place («p. 7», «line 19»), which opens the source at the words. Quote word for word. For Excel give `cell` — a cell («Sheet!B2»), a row, column or block («Sheet!5:5», «Sheet!C:C», «Sheet!B2:D10») or a sheet alone («Sheet!») — and, as `quote`, the value you say is there (for a sheet alone, its name). Set `show` only when the user asks to see the passage now. A NOT FOUND answer means the claim is unverified: say so, or quote the source’s own words.'
+  'Cite a passage in a source the user can open: a Word, PowerPoint or Excel file, a PDF, a plain text file (.md, .txt, .log, .tex), a code file (.R, .py, .do, .sql, .ts …), an HTML file — each by absolute path — or a web page (https URL). The words are looked up in the file itself, and the answer opens with the citation’s number, «[3] …». Write that number, as [3], right after the claim it backs and nowhere else: the user never sees the number — where you wrote it they see a link reading the place («p. 7», «line 19»), which opens the source at the words. Quote word for word. For Excel give `cell` — a cell («Sheet!B2»), a row, column or block («Sheet!5:5», «Sheet!C:C», «Sheet!B2:D10») or a sheet alone («Sheet!») — and, as `quote`, the value you say is there (for a sheet alone, its name). When the file is a published work — a paper, a report, a book — give `title`, author and year as a text cites it («Hanemann et al. (2024)»): the link is then named by it. Name the work IN THE FILE, never one it discusses: a 2024 survey that describes a 1984 paper is the survey. Set `show` only when the user asks to see the passage now. A NOT FOUND answer means the claim is unverified: say so, or quote the source’s own words.'
 
 /** The same two texts on Linux, where a PDF is the one kind that can be
  *  shown (`kindsOn`): the model is not offered what it would be refused */
@@ -45,7 +45,7 @@ const WHEN_PDF: Record<Exclude<Mode, 'off'>, string> = {
 }
 
 const DESCRIPTION_PDF =
-  'Cite a passage in a PDF the user can open, by absolute path and page. On this system (Linux) a PDF is the only kind of source that can be cited this way: cite any other in plain text. The words are looked up in the file itself, and the answer opens with the citation’s number, «[3] …». Write that number, as [3], right after the claim it backs and nowhere else: the user never sees the number — where you wrote it they see a link reading the place («p. 7»), which opens the PDF at the words. Quote word for word. Set `show` only when the user asks to see the passage now. A NOT FOUND answer means the claim is unverified: say so, or quote the source’s own words.'
+  'Cite a passage in a PDF the user can open, by absolute path and page. On this system (Linux) a PDF is the only kind of source that can be cited this way: cite any other in plain text. The words are looked up in the file itself, and the answer opens with the citation’s number, «[3] …». Write that number, as [3], right after the claim it backs and nowhere else: the user never sees the number — where you wrote it they see a link reading the place («p. 7»), which opens the PDF at the words. Quote word for word. When the file is a published work — a paper, a report, a book — give `title`, author and year as a text cites it («Hanemann et al. (2024)»): the link is then named by it. Name the work IN THE FILE, never one it discusses: a 2024 survey that describes a 1984 paper is the survey. Set `show` only when the user asks to see the passage now. A NOT FOUND answer means the claim is unverified: say so, or quote the source’s own words.'
 
 /** The reader's shorthand (Emil, 2026-12-26): «SYW» written on a citation in
  *  their own text asks for its basis. It is an explicit request, so it holds
@@ -69,6 +69,11 @@ export const toolFor = (mode: Exclude<Mode, 'off'>, system: System = 'windows') 
         description: 'Excel only: «Sheet!B2», «Sheet!5:5», «Sheet!C:C», «Sheet!B2:D10» or «Sheet!»',
       },
       page: { type: 'number', description: 'PDF only: the page the words are on' },
+      title: {
+        type: 'string',
+        description:
+          'The published work in this file, as a text cites it, in the user’s language: author and year, no page («Hanemann et al. (2024)»). From the work’s own title page, not from the file’s name or memory. Leave out when the file is no published work or you do not know.',
+      },
       claim: { type: 'string', description: 'The claim these words back, in one sentence' },
       show: { type: 'boolean', description: 'Open the source at the words right now' },
     },
@@ -98,6 +103,14 @@ export function answerOf(source: Source, located: Located): string {
 
   if (located.error !== undefined) {
     return `${n}Could not be checked (${located.error}). Treat the claim as unverified and tell the user.`
+  }
+
+  // The page is a picture. The words may well stand there, so this is not a
+  // «not found», which had the model drop the link (2026-12-27)
+  if (located.isScan === true) {
+    return source.page > 0
+      ? `${n}NOT checked, ${where}: PDF Scholar has no text to look the words up in, so the page is a scan. If you have read them on that page yourself, cite it with this number: the link opens the page and is marked as not checked. Tell the user the words were not checked.`
+      : `${n}NOT checked, ${name}: PDF Scholar has no text to look the words up in, so the page is a scan. Call again with \`page\`, the page you read them on, so the link can open it.`
   }
 
   if (source.kind === 'web') {

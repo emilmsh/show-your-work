@@ -50,6 +50,10 @@ export const hostOf = (url: string): string => /^https?:\/\/([^/]+)/i.exec(url)?
 export const calledOf = (source: Source): string =>
   source.kind === 'web' ? hostOf(source.path) : nameOf(source.path)
 
+/** What a source is called to the READER: the work the model named, else as
+ *  `calledOf`. The model itself is always answered with the file's name. */
+export const shownAs = (source: Source): string => source.title || calledOf(source)
+
 /** An Excel place in words: «AN250», «row 250», «column C–E», «sheet
  *  Assumptions»; with the sheet in front when asked, «Results · row 5» */
 export function excelPlace(cell: string, isWithSheet: boolean, the: Words): string {
@@ -88,6 +92,14 @@ export function placeOf(source: Source, the: Words): string {
   return the.page(source.page)
 }
 
+/** A work's name as it can stand in a link: one line, nothing Markdown would
+ *  read as its own, and no longer than a citation is */
+function workOf(title: string): string {
+  const plain = title.replace(/[[\]\\`*_<>~|]/g, '').replace(/\s+/g, ' ').trim()
+
+  return plain.length > 60 ? `${plain.slice(0, 59).trimEnd()}…` : plain
+}
+
 /** A long name by its head and its tail, where names that begin alike differ */
 const shortened = (name: string): string =>
   name.length > 30 ? `${name.slice(0, 18).trimEnd()}…${name.slice(-9).trimStart()}` : name
@@ -96,14 +108,23 @@ const shortened = (name: string): string =>
  *  place, as a paper cites it. The file is ALWAYS named: «p. 17» alone says
  *  nothing in a session that reads many documents (Emil, 2026-11-25 — an
  *  answer about four countries' reports, every link a bare page). A web page
- *  is its host already. */
+ *  is its host already.
+ *
+ *  A published work is named as a text cites it, when the model said what it
+ *  is: a PDF fetched from the web is saved as «webfetch-1798261100998-jf4nhr»
+ *  (2026-12-27). The file's own path stays on hover (`titled`), since
+ *  the work's name is the model's word. A file whose words nobody could look
+ *  up says so: its page is the model's word too. */
 export function inline(source: Source, the: Words): string {
   const place = source.kind === 'excel' ? excelPlace(source.cell, false, the) : placeOf(source, the)
   const name = nameOf(source.path)
-  const text =
-    source.kind === 'web' || place === name
-      ? shortened(place)
-      : `${shortened(name.replace(/\.[a-z0-9]+$/i, ''))}, ${place}`
+  const isPlaced = source.kind !== 'web' && place !== name
+  const called = source.title || shortened(isPlaced ? name.replace(/\.[a-z0-9]+$/i, '') : place)
+  const text = [
+    called,
+    ...(isPlaced ? [place] : []),
+    ...(source.kind !== 'web' && source.status === 'unchecked' ? [the.unchecked] : []),
+  ].join(', ')
 
   // Nothing of a file's name may end the link early or start a new one
   return `${source.status === 'missing' ? '✗ ' : ''}${text}`.replace(/[[\]\\]/g, '')
@@ -132,6 +153,8 @@ export function askedOf(input: Record<string, unknown>): Source | undefined {
     kind,
     path,
     quote,
+    // A web page is named by its host, which nobody has to take on trust
+    title: kind === 'web' ? '' : workOf(text(input.title)),
     cell: text(input.cell),
     page: typeof input.page === 'number' && input.page >= 1 ? Math.floor(input.page) : 0,
     claim: text(input.claim),

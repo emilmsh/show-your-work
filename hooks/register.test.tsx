@@ -61,6 +61,7 @@ function machine(
   on: On,
   script: (request: Record<string, unknown>) => Record<string, unknown> = () => ({ found: true, page: 3 }),
   sysname = 'Windows_NT',
+  reader?: string,
 ): Run[] {
   const runs: Run[] = []
 
@@ -126,7 +127,7 @@ function machine(
         .filter(line => line !== '')
         .map(line => JSON.parse(line) as { id?: number; params?: { arguments?: { page?: number; number?: number } } })
         .find(one => one.id === 2)
-      const text = `[${call?.params?.arguments?.number ?? 1}] Found word for word on page ${call?.params?.arguments?.page ?? 1}. It is in the user’s list of references in PDF Scholar.`
+      const text = reader ?? `[${call?.params?.arguments?.number ?? 1}] Found word for word on page ${call?.params?.arguments?.page ?? 1}. It is in the user’s list of references in PDF Scholar.`
 
       // Electron writes a line break before any code runs: the answer is
       // found by its id, not by its place
@@ -433,6 +434,84 @@ test('a PDF goes to PDF Scholar: one session, and this plugin’s own numbers', 
     arguments: { path: PAPER, page: 6, quote: 'we use sine and cosine functions', claim: 'Sinusoids', number: 2, show: false },
   })
   expect(call(reader[1] as Run).arguments.number).toBe(3)
+})
+
+test('a scanned PDF is not checked, never not found: the link opens the page and says so', async ($, on) => {
+  // 2026-12-27: the words of a scanned working paper came back as NOT FOUND,
+  // and the answer had no link. The text is PDF Scholar's own (mcp-server.ts).
+  const runs = machine(
+    on,
+    undefined,
+    'Windows_NT',
+    '[1] The quote could not be checked: PDF Scholar has no text for this document (a scan it has not read yet). The reference is listed, marked as not found. Tell the user the claim is unverified.',
+  )
+  const answer = await cite($, { source: PAPER, page: 12, quote: 'on a page that is a picture' })
+
+  expect(answer).toMatch(/^\[1\] NOT checked, p\. 12 of paper\.pdf: PDF Scholar has no text/)
+  expect(answer).not.toMatch(/NOT FOUND/)
+  // Without a page there is nowhere for the link to go
+  expect(await cite($, { source: PAPER, quote: 'no page given' })).toMatch(/^\[2\] NOT checked, paper\.pdf: .*Call again with `page`/)
+
+  const drawn = async (): Promise<string> => {
+    const ui = await $.ui.mount({ ...ANSWER, surface: 'desktop', props: { text: 'A [1].', isFirstOfReply: true } })
+    const text = String((await ui.find({ type: 'Markdown', key: 'answer' }))?.props.text)
+
+    await ui.press({ key: 'answer', link: { href: 'https://source.invalid/1' } })
+    await ui.unmount()
+
+    return text
+  }
+
+  expect(await drawn()).toMatch(/^A \[paper, (p|s)\. 12, (not checked|ikke kontrollert)\]/)
+  expect(runs.some(run => /"page":12.*"show":true/.test(run.stdin))).toBe(true)
+})
+
+test('a published work names its link, and the file stays on hover', async ($, on) => {
+  machine(on)
+  const fetched = 'C:\\work\\webfetch-1798261100998-jf4nhr.pdf'
+
+  // The model is answered with the file's name; the reader sees the work
+  expect(await cite($, { source: fetched, page: 4, quote: 'one', title: 'Hanemann mfl. (2024)' })).toBe(
+    '[1] Found word for word, p. 4 of webfetch-1798261100998-jf4nhr.pdf.',
+  )
+  // Named once, named in every citation of the file
+  await cite($, { source: fetched, page: 9, quote: 'two' })
+  // Nothing in a name may end the link or draw anything of its own
+  await cite($, { source: PAPER, page: 1, quote: 'three', title: 'A](https://x.example) *b*\n`c`' })
+  // A web page is its host, whatever it is said to be
+  await cite($, { source: 'https://example.org/report', quote: 'four', title: 'Reuters (2026)' })
+
+  const ui = await $.ui.mount({ ...ANSWER, surface: 'desktop', props: { text: 'A [1] B [2] C [3] D [4].', isFirstOfReply: true } })
+  const text = String((await ui.find({ type: 'Markdown', key: 'answer' }))?.props.text)
+
+  expect(text).toMatch(/^A \[Hanemann mfl\. \(2024\), (p|s)\. 4\]\(https:\/\/source\.invalid\/1 "C:\/work\/webfetch-1798261100998-jf4nhr\.pdf"\)/)
+  expect(text).toMatch(/B \[Hanemann mfl\. \(2024\), (p|s)\. 9\]/)
+  expect(text).toMatch(/C \[A\(https:\/\/x\.example\) b c, (p|s)\. 1\]/)
+  expect(text).toMatch(/D \[example\.org\]/)
+  await ui.unmount()
+
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await pane.find({ type: 'Text', text: /^Hanemann mfl\. \(2024\)$/ })).not.toBe(undefined)
+  await pane.unmount()
+})
+
+test('a number the transcript holds is never given again', async ($, on) => {
+  // An update that changes what is kept starts it empty in a live session
+  machine(on)
+  transcript = [
+    {
+      role: 'assistant',
+      text: '',
+      toolUses: [
+        { tool_use_id: 'a', tool: TOOL, input: { source: REPORT, quote: 'old' }, text: '[7] Found word for word, p. 3 of report.docx.' },
+      ],
+    },
+  ]
+  try {
+    expect(await cite($, { source: REPORT, quote: 'new' })).toMatch(/^\[8\] /)
+  } finally {
+    transcript = []
+  }
 })
 
 test('on a system it has no way on, the plugin offers nothing and starts nothing', async ($, on) => {
