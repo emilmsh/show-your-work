@@ -38,7 +38,8 @@ only when asked to open it immediately. The tool owns numbering.
   file's path stays on hover. A work the file only discusses is never its title.
 - A scanned PDF is «not checked», never «not found», and its link opens the
   page the model gave (not yet released; until 0.6.2 the model was told the
-  words were missing). PDF Scholar reports a scan only when NO page has text.
+  words were missing). PDF Scholar 0.97.1 and older report a scan only when
+  NO page has text.
 - Links are for checking an answer when it is given. Keeping them alive after
   a file is moved or deleted is not a goal (2026-12-27): ask Claude to
   cite again.

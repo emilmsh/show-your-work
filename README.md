@@ -292,9 +292,9 @@ what each system lets a program be asked to do.
   Word, or a cell is being edited in Excel, the program refuses to be driven
   from outside. The plugin waits a minute and then says so.
 - **A scanned PDF has no text to look words up in.** The link opens the page and
-  says *not checked*. A scan with some text of its own, such as a cover page
-  added by an archive, is not recognised as one: its scanned words come back as
-  not found.
+  says *not checked*. With PDF Scholar 0.97.1 and older this holds only
+  when no page in the PDF has text: a scan behind a cover page with text comes
+  back as not found.
 - **The first press can be slow.** Starting Word or PowerPoint takes several
   seconds. A press says *Opening …* at once and the window follows.
 - **The window may come up above the others without the keyboard.** Windows

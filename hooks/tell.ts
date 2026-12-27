@@ -109,8 +109,8 @@ export function answerOf(source: Source, located: Located): string {
   // «not found», which had the model drop the link (2026-12-27)
   if (located.isScan === true) {
     return source.page > 0
-      ? `${n}NOT checked, ${where}: the document is a scan with no text to look the words up in. If you have read them on that page yourself, cite it with this number: the link opens the page and is marked as not checked. Tell the user the words were not checked.`
-      : `${n}NOT checked, ${name}: the document is a scan with no text to look the words up in. Call again with \`page\`, the page you read them on, so the link can open it.`
+      ? `${n}NOT checked, ${where}: PDF Scholar has no text to look the words up in, so the page is a scan. If you have read them on that page yourself, cite it with this number: the link opens the page and is marked as not checked. Tell the user the words were not checked.`
+      : `${n}NOT checked, ${name}: PDF Scholar has no text to look the words up in, so the page is a scan. Call again with \`page\`, the page you read them on, so the link can open it.`
   }
 
   if (source.kind === 'web') {

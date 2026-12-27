@@ -447,7 +447,7 @@ test('a scanned PDF is not checked, never not found: the link opens the page and
   )
   const answer = await cite($, { source: PAPER, page: 12, quote: 'on a page that is a picture' })
 
-  expect(answer).toMatch(/^\[1\] NOT checked, p\. 12 of paper\.pdf: the document is a scan/)
+  expect(answer).toMatch(/^\[1\] NOT checked, p\. 12 of paper\.pdf: PDF Scholar has no text/)
   expect(answer).not.toMatch(/NOT FOUND/)
   // Without a page there is nowhere for the link to go
   expect(await cite($, { source: PAPER, quote: 'no page given' })).toMatch(/^\[2\] NOT checked, paper\.pdf: .*Call again with `page`/)
